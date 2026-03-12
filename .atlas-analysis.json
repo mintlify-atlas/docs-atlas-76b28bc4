@@ -1,0 +1,83 @@
+{
+  "projectType": "api-service",
+  "projectName": "Hotel Reservation API",
+  "projectDescription": "RESTful API for managing hotel reservations, rooms, and client information with MySQL database backend",
+  "theme": "maple",
+  "primaryColor": "#2563eb",
+  "lightColor": "#3b82f6",
+  "darkColor": "#1e40af",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/database-schema",
+              "architecture/project-structure"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/setup",
+              "guides/configuration",
+              "guides/deployment"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "api/overview",
+              "api/error-handling"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/clientes",
+              "api/habitaciones",
+              "api/reservaciones"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "CRUD operations for clients, rooms, and reservations",
+    "RESTful API with Express.js",
+    "MySQL database integration",
+    "CORS-enabled for cross-origin requests",
+    "Bootstrap-based admin interface"
+  ],
+  "publicApiSurface": [
+    "GET /clientes - List all clients",
+    "POST /clientes - Create new client",
+    "PUT /clientes/:id - Update client",
+    "DELETE /clientes/:id - Delete client",
+    "GET /habitaciones - List all rooms",
+    "POST /habitaciones - Create new room",
+    "PUT /habitaciones/:id - Update room",
+    "DELETE /habitaciones/:id - Delete room",
+    "GET /reservaciones - List all reservations",
+    "POST /reservaciones - Create new reservation",
+    "PUT /reservaciones/:id - Update reservation",
+    "DELETE /reservaciones/:id - Delete reservation"
+  ]
+}
