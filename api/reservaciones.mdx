@@ -1,0 +1,225 @@
+---
+title: 'Reservaciones'
+description: 'Manage hotel reservations'
+---
+
+## Get All Reservaciones
+
+<api method="GET" endpoint="/reservaciones" />
+
+Retrieves a list of all reservations.
+
+### Response
+
+<ResponseField name="id" type="integer" required>
+  Unique identifier for the reservation
+</ResponseField>
+
+<ResponseField name="folio" type="string" required>
+  Reservation folio number
+</ResponseField>
+
+<ResponseField name="nombrecliente" type="string" required>
+  Name of the client who made the reservation
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X GET http://localhost:3000/reservaciones
+```
+
+### Example Response
+
+```json
+[
+  {
+    "id": 1,
+    "folio": "RES-2024-001",
+    "nombrecliente": "Juan Pérez"
+  },
+  {
+    "id": 2,
+    "folio": "RES-2024-002",
+    "nombrecliente": "María García"
+  }
+]
+```
+
+---
+
+## Create Reservacion
+
+<api method="POST" endpoint="/reservaciones" />
+
+Creates a new reservation in the system.
+
+### Request Body
+
+<ParamField body="folio" type="string" required>
+  Reservation folio number
+</ParamField>
+
+<ParamField body="nombrecliente" type="string" required>
+  Name of the client making the reservation
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X POST http://localhost:3000/reservaciones \
+  -H "Content-Type: application/json" \
+  -d '{
+    "folio": "RES-2024-001",
+    "nombrecliente": "Juan Pérez"
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "message": "Reservación agregada correctamente"
+}
+```
+
+### Error Response
+
+If there's a database error or invalid data:
+
+```json
+{
+  "message": "Error al guardar reservación"
+}
+```
+
+Status code: `500 Internal Server Error`
+
+---
+
+## Update Reservacion
+
+<api method="PUT" endpoint="/reservaciones/:id" />
+
+Updates an existing reservation's information.
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The unique identifier of the reservation to update
+</ParamField>
+
+### Request Body
+
+<ParamField body="folio" type="string" required>
+  Reservation folio number
+</ParamField>
+
+<ParamField body="nombrecliente" type="string" required>
+  Name of the client
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X PUT http://localhost:3000/reservaciones/1 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "folio": "RES-2024-001-UPD",
+    "nombrecliente": "Juan Pérez Actualizado"
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "message": "Reservación actualizada correctamente"
+}
+```
+
+### Error Response
+
+If the reservation ID doesn't exist:
+
+```json
+{
+  "message": "Reservación no encontrada"
+}
+```
+
+Status code: `404 Not Found`
+
+If there's a database error:
+
+```json
+{
+  "error": "Database error message"
+}
+```
+
+---
+
+## Delete Reservacion
+
+<api method="DELETE" endpoint="/reservaciones/:id" />
+
+Deletes a reservation from the system.
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The unique identifier of the reservation to delete
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X DELETE http://localhost:3000/reservaciones/1
+```
+
+### Example Response
+
+```json
+{
+  "message": "Reservación eliminada correctamente"
+}
+```
+
+### Error Response
+
+If the reservation ID doesn't exist:
+
+```json
+{
+  "message": "Reservación no encontrada"
+}
+```
+
+Status code: `404 Not Found`
+
+If there's a database error:
+
+```json
+{
+  "error": "Database error message"
+}
+```

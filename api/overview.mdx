@@ -1,0 +1,199 @@
+---
+title: 'API Overview'
+description: 'Complete overview of the Hotel Reservation API'
+---
+
+## Introduction
+
+The Hotel Reservation API is a RESTful API built with Express.js that provides endpoints for managing clients, rooms, and reservations in a hotel management system.
+
+## Base URL
+
+```
+http://localhost:4000
+```
+
+<Note>
+  All API endpoints are relative to this base URL. Ensure the server is running on port 4000 before making requests.
+</Note>
+
+## API Resources
+
+The API provides three main resources:
+
+<CardGroup cols={3}>
+  <Card title="Clientes" icon="user">
+    Manage hotel clients and their contact information
+  </Card>
+  <Card title="Habitaciones" icon="door-open">
+    Manage hotel rooms, types, and pricing
+  </Card>
+  <Card title="Reservaciones" icon="calendar-check">
+    Manage room reservations and bookings
+  </Card>
+</CardGroup>
+
+## Request/Response Format
+
+### Content Type
+
+All requests and responses use JSON format:
+
+```
+Content-Type: application/json
+```
+
+### Request Body
+
+When sending data to the API (POST, PUT requests), include a JSON body:
+
+```json
+{
+  "nombre": "Juan Pérez",
+  "correo": "juan@example.com",
+  "telefono": "555-1234"
+}
+```
+
+### Response Format
+
+Successful responses return JSON data:
+
+```json
+{
+  "message": "Cliente agregado"
+}
+```
+
+or an array of objects:
+
+```json
+[
+  {
+    "id": 1,
+    "nombre": "Juan Pérez",
+    "correo": "juan@example.com",
+    "telefono": "555-1234"
+  }
+]
+```
+
+## HTTP Methods
+
+The API uses standard HTTP methods:
+
+| Method | Description |
+|--------|-------------|
+| `GET` | Retrieve resources |
+| `POST` | Create new resources |
+| `PUT` | Update existing resources |
+| `DELETE` | Delete resources |
+
+## CORS Configuration
+
+The API has CORS (Cross-Origin Resource Sharing) enabled, allowing requests from any origin.
+
+<Info>
+  CORS is configured using the `cors()` middleware in Express, which accepts requests from all origins by default.
+</Info>
+
+Reference: server.js:18
+
+## API Endpoints
+
+### Clientes (Clients)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/clientes` | Get all clients |
+| `POST` | `/clientes` | Create a new client |
+| `PUT` | `/clientes/:id` | Update a client |
+| `DELETE` | `/clientes/:id` | Delete a client |
+
+Reference: router/clientes.Router.js:6-9
+
+### Habitaciones (Rooms)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/habitaciones` | Get all rooms |
+| `POST` | `/habitaciones` | Create a new room |
+| `PUT` | `/habitaciones/:id` | Update a room |
+| `DELETE` | `/habitaciones/:id` | Delete a room |
+
+Reference: router/habitaciones.Router.js:6-9
+
+### Reservaciones (Reservations)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/reservaciones` | Get all reservations |
+| `POST` | `/reservaciones` | Create a new reservation |
+| `PUT` | `/reservaciones/:id` | Update a reservation |
+| `DELETE` | `/reservaciones/:id` | Delete a reservation |
+
+Reference: router/reservaciones.Router.js:6-9
+
+## Quick Example
+
+Here's a quick example of creating a new client:
+
+```javascript
+fetch('http://localhost:4000/clientes', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    nombre: 'María González',
+    correo: 'maria@example.com',
+    telefono: '555-5678'
+  })
+})
+  .then(response => response.json())
+  .then(data => console.log(data))
+  .catch(error => console.error('Error:', error));
+```
+
+### Response
+
+```json
+{
+  "message": "Cliente agregado"
+}
+```
+
+## Using cURL
+
+You can also test the API using cURL:
+
+```bash
+curl -X POST http://localhost:4000/clientes \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "María González",
+    "correo": "maria@example.com",
+    "telefono": "555-5678"
+  }'
+```
+
+## Authentication
+
+<Warning>
+  This API currently does not implement authentication. All endpoints are publicly accessible. Consider implementing authentication for production use.
+</Warning>
+
+## Rate Limiting
+
+The API does not currently implement rate limiting.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Error Handling" icon="triangle-exclamation" href="/api/error-handling">
+    Learn about error responses and status codes
+  </Card>
+  <Card title="Clientes API" icon="user" href="/api/clientes">
+    Detailed documentation for the Clientes endpoints
+  </Card>
+</CardGroup>

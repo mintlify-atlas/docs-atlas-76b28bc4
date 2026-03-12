@@ -1,0 +1,214 @@
+---
+title: 'Setup Guide'
+description: 'Complete setup guide for the Hotel Reservation API'
+---
+
+## Prerequisites
+
+Before setting up the Hotel Reservation API, ensure you have the following installed:
+
+- Node.js (v14 or higher)
+- MySQL Server (v5.7 or higher)
+- npm or yarn package manager
+
+## Installation Steps
+
+<Steps>
+  <Step title="Clone the Repository">
+    Clone the project repository to your local machine:
+    
+    ```bash
+    git clone <repository-url>
+    cd reservaionFronEnd
+    ```
+  </Step>
+
+  <Step title="Install Dependencies">
+    Install all required npm packages:
+    
+    ```bash
+    npm install
+    ```
+    
+    This will install the following dependencies:
+    - `express` - Web application framework
+    - `body-parser` - Request body parsing middleware
+    - `cors` - Cross-Origin Resource Sharing middleware
+    - `mysql2` - MySQL client for Node.js
+  </Step>
+
+  <Step title="Set Up MySQL Database">
+    Create the database and tables required for the application.
+    
+    ### Create Database
+    
+    Open MySQL command line or MySQL Workbench and execute:
+    
+    ```sql
+    CREATE DATABASE BDReservacion;
+    USE BDReservacion;
+    ```
+    
+    ### Create Tables
+    
+    Create the `cliente` table:
+    
+    ```sql
+    CREATE TABLE cliente (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      nombre VARCHAR(100) NOT NULL,
+      apellido VARCHAR(100) NOT NULL,
+      email VARCHAR(150) UNIQUE NOT NULL,
+      telefono VARCHAR(20),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    ```
+    
+    Create the `habitaciones` table:
+    
+    ```sql
+    CREATE TABLE habitaciones (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      numero VARCHAR(10) UNIQUE NOT NULL,
+      tipo VARCHAR(50) NOT NULL,
+      precio DECIMAL(10, 2) NOT NULL,
+      estado VARCHAR(20) DEFAULT 'disponible',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    ```
+    
+    Create the `reservaciones` table:
+    
+    ```sql
+    CREATE TABLE reservaciones (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      cliente_id INT NOT NULL,
+      habitacion_id INT NOT NULL,
+      fecha_entrada DATE NOT NULL,
+      fecha_salida DATE NOT NULL,
+      estado VARCHAR(20) DEFAULT 'pendiente',
+      total DECIMAL(10, 2),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (cliente_id) REFERENCES cliente(id) ON DELETE CASCADE,
+      FOREIGN KEY (habitacion_id) REFERENCES habitaciones(id) ON DELETE CASCADE
+    );
+    ```
+  </Step>
+
+  <Step title="Insert Sample Data (Optional)">
+    Populate the database with sample data for testing:
+    
+    ```sql
+    -- Insert sample clients
+    INSERT INTO cliente (nombre, apellido, email, telefono) VALUES
+    ('Juan', 'Pérez', 'juan.perez@email.com', '555-0101'),
+    ('María', 'García', 'maria.garcia@email.com', '555-0102'),
+    ('Carlos', 'López', 'carlos.lopez@email.com', '555-0103');
+    
+    -- Insert sample rooms
+    INSERT INTO habitaciones (numero, tipo, precio, estado) VALUES
+    ('101', 'Simple', 50.00, 'disponible'),
+    ('102', 'Doble', 80.00, 'disponible'),
+    ('201', 'Suite', 150.00, 'disponible'),
+    ('202', 'Deluxe', 200.00, 'disponible');
+    
+    -- Insert sample reservations
+    INSERT INTO reservaciones (cliente_id, habitacion_id, fecha_entrada, fecha_salida, estado, total) VALUES
+    (1, 1, '2024-03-15', '2024-03-18', 'confirmada', 150.00),
+    (2, 3, '2024-03-20', '2024-03-25', 'pendiente', 750.00);
+    ```
+  </Step>
+
+  <Step title="Configure Database Connection">
+    Update the database connection settings in `model/database.js`:
+    
+    ```javascript model/database.js
+    const mysql = require('mysql2');
+    
+    const conexion = mysql.createConnection({
+        host: 'localhost',
+        user: 'root',
+        password: '1234', // Change this to your MySQL password
+        database: 'BDReservacion'
+    });
+    
+    conexion.connect((err) => {
+        if (err) throw err;
+        console.log("Conexion exitosa a la base de datos")
+    });
+    
+    module.exports = conexion;
+    ```
+    
+    <Warning>
+      Make sure to update the `password` field with your actual MySQL password before starting the server.
+    </Warning>
+  </Step>
+
+  <Step title="Start the Server">
+    Launch the API server:
+    
+    ```bash
+    node server.js
+    ```
+    
+    You should see the following output:
+    
+    ```
+    Conexion exitosa a la base de datos
+    Servidor iniciado en el puerto 4000
+    ```
+  </Step>
+</Steps>
+
+## Verification
+
+<Accordion title="Test Database Connection">
+  You can verify the database connection by checking the console output when starting the server. If the connection is successful, you'll see:
+  
+  ```
+  Conexion exitosa a la base de datos
+  ```
+  
+  If you encounter connection errors, verify:
+  - MySQL server is running
+  - Database credentials are correct
+  - Database `BDReservacion` exists
+  - MySQL port is accessible (default: 3306)
+</Accordion>
+
+<Accordion title="Test API Endpoints">
+  Use curl or Postman to test the API endpoints:
+  
+  ```bash
+  # Get all clients
+  curl http://localhost:4000/clientes
+  
+  # Get all rooms
+  curl http://localhost:4000/habitaciones
+  
+  # Get all reservations
+  curl http://localhost:4000/reservaciones
+  ```
+  
+  If the setup is successful, you should receive JSON responses with the data from your database.
+</Accordion>
+
+## Troubleshooting
+
+<Note>
+  **Common Issues:**
+  
+  - **Port already in use**: If port 4000 is already in use, modify the `PORT` variable in `server.js`
+  - **Database connection failed**: Verify MySQL credentials and ensure the database exists
+  - **Module not found**: Run `npm install` to ensure all dependencies are installed
+  - **CORS errors**: The server includes CORS middleware by default, but you may need to configure it for specific origins
+</Note>
+
+## Next Steps
+
+Once your setup is complete:
+
+- Review the [Configuration Guide](/guides/configuration) to customize your installation
+- Explore the [API Reference](/api/overview) to understand available endpoints
+- Check the [Deployment Guide](/guides/deployment) when ready to deploy to production

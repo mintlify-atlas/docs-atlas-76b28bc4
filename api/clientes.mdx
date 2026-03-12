@@ -1,0 +1,219 @@
+---
+title: 'Clientes'
+description: 'Manage hotel clients'
+---
+
+## Get All Clientes
+
+<api method="GET" endpoint="/clientes" />
+
+Retrieves a list of all registered clients.
+
+### Response
+
+<ResponseField name="id" type="integer" required>
+  Unique identifier for the client
+</ResponseField>
+
+<ResponseField name="nombre" type="string" required>
+  Client's full name
+</ResponseField>
+
+<ResponseField name="correo" type="string" required>
+  Client's email address
+</ResponseField>
+
+<ResponseField name="telefono" type="string" required>
+  Client's phone number
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X GET http://localhost:3000/clientes
+```
+
+### Example Response
+
+```json
+[
+  {
+    "id": 1,
+    "nombre": "Juan Pérez",
+    "correo": "juan.perez@example.com",
+    "telefono": "555-0123"
+  },
+  {
+    "id": 2,
+    "nombre": "María García",
+    "correo": "maria.garcia@example.com",
+    "telefono": "555-0456"
+  }
+]
+```
+
+---
+
+## Create Cliente
+
+<api method="POST" endpoint="/clientes" />
+
+Creates a new client in the system.
+
+### Request Body
+
+<ParamField body="nombre" type="string" required>
+  Client's full name
+</ParamField>
+
+<ParamField body="correo" type="string" required>
+  Client's email address
+</ParamField>
+
+<ParamField body="telefono" type="string" required>
+  Client's phone number
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X POST http://localhost:3000/clientes \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "Juan Pérez",
+    "correo": "juan.perez@example.com",
+    "telefono": "555-0123"
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "message": "Cliente agregado"
+}
+```
+
+### Error Response
+
+If there's a database error or invalid data:
+
+```json
+{
+  "error": "Database error message"
+}
+```
+
+---
+
+## Update Cliente
+
+<api method="PUT" endpoint="/clientes/:id" />
+
+Updates an existing client's information.
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The unique identifier of the client to update
+</ParamField>
+
+### Request Body
+
+<ParamField body="nombre" type="string" required>
+  Client's full name
+</ParamField>
+
+<ParamField body="correo" type="string" required>
+  Client's email address
+</ParamField>
+
+<ParamField body="telefono" type="string" required>
+  Client's phone number
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X PUT http://localhost:3000/clientes/1 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "Juan Pérez Actualizado",
+    "correo": "juan.nuevo@example.com",
+    "telefono": "555-9999"
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "message": "Cliente actualizado"
+}
+```
+
+### Error Response
+
+If the client ID doesn't exist or there's a database error:
+
+```json
+{
+  "error": "Database error message"
+}
+```
+
+---
+
+## Delete Cliente
+
+<api method="DELETE" endpoint="/clientes/:id" />
+
+Deletes a client from the system.
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The unique identifier of the client to delete
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X DELETE http://localhost:3000/clientes/1
+```
+
+### Example Response
+
+```json
+{
+  "message": "Cliente eliminado"
+}
+```
+
+### Error Response
+
+If the client ID doesn't exist or there's a database error:
+
+```json
+{
+  "error": "Database error message"
+}
+```

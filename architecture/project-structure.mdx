@@ -1,0 +1,520 @@
+---
+title: Project Structure
+description: File organization and directory layout of the Hotel Reservation API
+---
+
+## Overview
+
+The Hotel Reservation API project is organized following the **Model-View-Controller (MVC)** design pattern, with clear separation of concerns across different directories.
+
+## Directory Tree
+
+The backend API structure:
+
+```
+reservaionFronEnd/
+├── controllers/
+│   ├── clientes.controllers.js
+│   ├── habitaciones.controllers.js
+│   └── reservaciones.controllers.js
+├── model/
+│   ├── database.js
+│   ├── clientes.model.js
+│   └── habitaciones.model.js
+├── router/
+│   ├── clientes.Router.js
+│   ├── habitaciones.Router.js
+│   └── reservaciones.Router.js
+├── node_modules/
+├── package.json
+├── package-lock.json
+└── server.js
+```
+
+<Info>
+  The main entry point is `server.js`, which initializes the Express application and configures all middleware and routes.
+</Info>
+
+## Directory Purposes
+
+### `/controllers`
+
+<Card title="controllers/" icon="gears">
+  **Purpose**: Business logic and request handling
+  
+  Contains controller functions that process HTTP requests, interact with the database, and send responses.
+</Card>
+
+**Files**:
+- `clientes.controllers.js` - Client management logic
+- `habitaciones.controllers.js` - Room management logic
+- `reservaciones.controllers.js` - Reservation management logic
+
+Each controller exports functions for CRUD operations:
+- `obtenerList[Resource]Service()` - GET all records
+- `addData[Resource]()` - POST (create) new record
+- `updateData[Resource]()` - PUT (update) existing record
+- `deleteData[Resource]()` - DELETE record
+
+**Example** (`controllers/clientes.controllers.js`):
+
+```javascript
+const conexion = require('../model/database');
+
+exports.obtenerListClientesService = (req, res) => {
+    const SQL = "SELECT * FROM `cliente`";
+    conexion.query(SQL, (err, results) => {
+        if (err) throw err;
+        res.json(results);
+    });
+};
+
+exports.addDataCliente = (req, res) => {
+    const { nombre, correo, telefono } = req.body;
+    const SQL = "INSERT INTO `cliente` (nombre, correo, telefono) VALUES (?, ?, ?)";
+    conexion.query(SQL, [nombre, correo, telefono], (err, results) => {
+        if (err) throw err;
+        res.json({ message: "Cliente agregado" });
+    });
+};
+
+// ... updateDataCliente, deleteDataCliente
+```
+
+### `/model`
+
+<Card title="model/" icon="database">
+  **Purpose**: Data access layer and database connection
+  
+  Manages the database connection and provides an interface for data operations.
+</Card>
+
+**Files**:
+- `database.js` - MySQL connection configuration and export
+- `clientes.model.js` - Client data model (currently empty)
+- `habitaciones.model.js` - Room data model (currently empty)
+
+**database.js**:
+
+```javascript
+const mysql = require('mysql2');
+
+const conexion = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: '1234',
+    database: 'BDReservacion'
+})
+
+conexion.connect((err) =>{
+    if (err) throw err;
+    console.log("Conexion exitosa a la base de datos")
+})
+
+module.exports = conexion;
+```
+
+<Note>
+  The model files (`clientes.model.js`, `habitaciones.model.js`) are currently empty. The application directly uses SQL queries in controllers rather than abstracting data access into model methods.
+</Note>
+
+### `/router`
+
+<Card title="router/" icon="route">
+  **Purpose**: Route definitions and HTTP method mapping
+  
+  Defines API endpoints and maps them to controller functions.
+</Card>
+
+**Files**:
+- `clientes.Router.js` - Client routes
+- `habitaciones.Router.js` - Room routes
+- `reservaciones.Router.js` - Reservation routes
+
+**Example** (`router/clientes.Router.js`):
+
+```javascript
+const express = require('express');
+const service = require('../controllers/clientes.controllers');
+
+const router = express.Router();
+
+router.get('/clientes', service.obtenerListClientesService);
+router.post('/clientes', service.addDataCliente);
+router.put('/clientes/:id', service.updateDataCliente);
+router.delete('/clientes/:id', service.deleteDataCliente);
+
+module.exports = router;
+```
+
+### `server.js` (Root)
+
+<Card title="server.js" icon="server">
+  **Purpose**: Application entry point
+  
+  Initializes Express, configures middleware, registers routes, and starts the server.
+</Card>
+
+**Location**: `/home/daytona/workspace/source/reservaionFronEnd/server.js`
+
+```javascript
+const express = require('express');
+const bodyParser = require('body-parser');
+const clientesRouter = require('./router/clientes.Router');
+const habitacionRouter = require('./router/habitaciones.Router');
+const reservacionRouter = require('./router/reservaciones.Router');
+const cors = require("cors");
+
+const app = express();
+const PORT = 4000;
+
+app.use(cors());
+app.use(bodyParser.json());
+app.use(clientesRouter)
+app.use(habitacionRouter)
+app.use(reservacionRouter)
+
+app.listen(PORT, () => {
+    console.log(`Servidor iniciado en el puerto ${PORT}`);
+})
+```
+
+### `/node_modules`
+
+<Card title="node_modules/" icon="box">
+  **Purpose**: Third-party dependencies
+  
+  Contains all npm packages installed via `package.json`.
+</Card>
+
+### Configuration Files
+
+<AccordionGroup>
+  <Accordion title="package.json">
+    Defines project metadata and dependencies:
+    
+    ```json
+    {
+      "name": "reservacionhospedaje",
+      "version": "1.0.0",
+      "main": "index.js",
+      "dependencies": {
+        "body-parser": "^1.20.3",
+        "cors": "^2.8.5",
+        "express": "^4.21.1",
+        "mysql2": "^3.11.4"
+      }
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="package-lock.json">
+    Auto-generated file that locks dependency versions for consistent installations across environments.
+  </Accordion>
+</AccordionGroup>
+
+## File Naming Conventions
+
+The project follows consistent naming patterns:
+
+<Tabs>
+  <Tab title="Controllers">
+    **Pattern**: `[resource].controllers.js`
+    
+    Examples:
+    - `clientes.controllers.js`
+    - `habitaciones.controllers.js`
+    - `reservaciones.controllers.js`
+  </Tab>
+  
+  <Tab title="Routers">
+    **Pattern**: `[resource].Router.js` (capital R)
+    
+    Examples:
+    - `clientes.Router.js`
+    - `habitaciones.Router.js`
+    - `reservaciones.Router.js`
+  </Tab>
+  
+  <Tab title="Models">
+    **Pattern**: `[resource].model.js`
+    
+    Examples:
+    - `clientes.model.js`
+    - `habitaciones.model.js`
+    - `database.js` (special case)
+  </Tab>
+</Tabs>
+
+<Warning>
+  Note the inconsistent capitalization: Router files use capital 'R' (`Router.js`) while controllers and models use lowercase.
+</Warning>
+
+## MVC Pattern Implementation
+
+The project implements MVC as follows:
+
+<Steps>
+  <Step title="Router (View Layer)">
+    Routes receive HTTP requests and determine which controller function to invoke.
+    
+    **Responsibility**: Route definition, HTTP method mapping
+    
+    **Location**: `/router` directory
+  </Step>
+  
+  <Step title="Controller (Controller Layer)">
+    Controllers contain business logic, process requests, and interact with the model.
+    
+    **Responsibility**: Request handling, validation, business logic
+    
+    **Location**: `/controllers` directory
+  </Step>
+  
+  <Step title="Model (Model Layer)">
+    The model provides database connectivity and data access methods.
+    
+    **Responsibility**: Database operations, data persistence
+    
+    **Location**: `/model` directory
+  </Step>
+</Steps>
+
+### Data Flow Through MVC
+
+```
+1. Client Request
+   ↓
+2. Router (clientes.Router.js)
+   router.get('/clientes', service.obtenerListClientesService)
+   ↓
+3. Controller (clientes.controllers.js)
+   exports.obtenerListClientesService = (req, res) => { ... }
+   ↓
+4. Model (database.js)
+   conexion.query(SQL, callback)
+   ↓
+5. Database (MySQL)
+   SELECT * FROM cliente
+   ↓
+6. Response
+   res.json(results)
+```
+
+## How Routes Connect to Controllers
+
+Each router imports its corresponding controller and maps routes to controller functions:
+
+<CodeGroup>
+```javascript clientes.Router.js
+const express = require('express');
+const service = require('../controllers/clientes.controllers');
+
+const router = express.Router();
+
+// GET /clientes → obtenerListClientesService()
+router.get('/clientes', service.obtenerListClientesService);
+
+// POST /clientes → addDataCliente()
+router.post('/clientes', service.addDataCliente);
+
+// PUT /clientes/:id → updateDataCliente()
+router.put('/clientes/:id', service.updateDataCliente);
+
+// DELETE /clientes/:id → deleteDataCliente()
+router.delete('/clientes/:id', service.deleteDataCliente);
+
+module.exports = router;
+```
+
+```javascript clientes.controllers.js
+const conexion = require('../model/database');
+
+// Handles GET /clientes
+exports.obtenerListClientesService = (req, res) => {
+    const SQL = "SELECT * FROM `cliente`";
+    conexion.query(SQL, (err, results) => {
+        if (err) throw err;
+        res.json(results);
+    });
+};
+
+// Handles POST /clientes
+exports.addDataCliente = (req, res) => {
+    const { nombre, correo, telefono } = req.body;
+    const SQL = "INSERT INTO `cliente` (nombre, correo, telefono) VALUES (?, ?, ?)";
+    conexion.query(SQL, [nombre, correo, telefono], (err, results) => {
+        if (err) throw err;
+        res.json({ message: "Cliente agregado" });
+    });
+};
+
+// ... other controller functions
+```
+</CodeGroup>
+
+## Resource Modules
+
+The API has three main resource modules, each following the same pattern:
+
+<CardGroup cols={3}>
+  <Card title="Clientes (Clients)" icon="user">
+    **Router**: `clientes.Router.js`
+    
+    **Controller**: `clientes.controllers.js`
+    
+    **Model**: `clientes.model.js`
+    
+    **Endpoint**: `/clientes`
+  </Card>
+  
+  <Card title="Habitaciones (Rooms)" icon="bed">
+    **Router**: `habitaciones.Router.js`
+    
+    **Controller**: `habitaciones.controllers.js`
+    
+    **Model**: `habitaciones.model.js`
+    
+    **Endpoint**: `/habitaciones`
+  </Card>
+  
+  <Card title="Reservaciones" icon="calendar">
+    **Router**: `reservaciones.Router.js`
+    
+    **Controller**: `reservaciones.controllers.js`
+    
+    **Model**: (none)
+    
+    **Endpoint**: `/reservaciones`
+  </Card>
+</CardGroup>
+
+## Frontend Structure
+
+The frontend HTML files are located in a separate directory:
+
+```
+reservacionBackEnd/
+├── index.html          # Client management UI
+├── habitaciones.html   # Room management UI
+├── reservaciones.html  # Reservation management UI
+├── Menu.html           # Main navigation menu
+├── css/
+│   └── styles.css
+├── js/
+│   ├── scripts.js                  # Client page scripts
+│   ├── scriptshabitaciones.js      # Room page scripts
+│   └── scriptsreservaciones.js     # Reservation page scripts
+└── img/
+    └── (image assets)
+```
+
+<Info>
+  The frontend and backend are in separate directories:
+  - **Backend**: `~/workspace/source/reservaionFronEnd/`
+  - **Frontend**: `~/workspace/source/reservacionBackEnd/`
+  
+  Note the spelling variation ("reservaion" vs "reservacion").
+</Info>
+
+## Module Exports and Imports
+
+The project uses CommonJS module system:
+
+<Tabs>
+  <Tab title="Exporting">
+    Controllers export functions:
+    ```javascript
+    exports.obtenerListClientesService = (req, res) => { ... };
+    exports.addDataCliente = (req, res) => { ... };
+    ```
+    
+    Routers and database export entire modules:
+    ```javascript
+    module.exports = router;
+    module.exports = conexion;
+    ```
+  </Tab>
+  
+  <Tab title="Importing">
+    Using `require()`:
+    ```javascript
+    const express = require('express');                    // npm package
+    const service = require('../controllers/clientes.controllers');  // local file
+    const conexion = require('../model/database');         // local file
+    ```
+  </Tab>
+</Tabs>
+
+## Starting the Server
+
+To run the application:
+
+<Steps>
+  <Step title="Install Dependencies">
+    ```bash
+    cd ~/workspace/source/reservaionFronEnd
+    npm install
+    ```
+  </Step>
+  
+  <Step title="Ensure Database is Running">
+    Make sure MySQL is running and the `BDReservacion` database exists.
+  </Step>
+  
+  <Step title="Start the Server">
+    ```bash
+    node server.js
+    ```
+    
+    Expected output:
+    ```
+    Conexion exitosa a la base de datos
+    Servidor iniciado en el puerto 4000
+    ```
+  </Step>
+</Steps>
+
+## Best Practices Applied
+
+<CardGroup cols={2}>
+  <Card title="Separation of Concerns" icon="layer-group">
+    Router, controller, and model layers are clearly separated
+  </Card>
+  
+  <Card title="Consistent Structure" icon="check">
+    Each resource follows the same organizational pattern
+  </Card>
+  
+  <Card title="Modular Design" icon="cubes">
+    Each resource has its own router, controller, and model files
+  </Card>
+  
+  <Card title="Prepared Statements" icon="shield">
+    Database queries use parameterized statements to prevent SQL injection
+  </Card>
+</CardGroup>
+
+## Potential Improvements
+
+<Warning>
+  Areas for enhancement:
+  - Model files are currently empty; could contain reusable query functions
+  - No error handling middleware
+  - Database credentials are hardcoded
+  - No environment configuration (dev/prod)
+  - No input validation middleware
+  - Inconsistent file naming (capital R in Router)
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the available API endpoints
+  </Card>
+  
+  <Card title="Database Schema" icon="database" href="/architecture/database-schema">
+    Learn about the database structure
+  </Card>
+</CardGroup>

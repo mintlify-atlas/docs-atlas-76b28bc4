@@ -1,80 +1,190 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: 'Quickstart'
+description: 'Get started with the Hotel Reservation API in under 5 minutes'
 ---
 
-## Get started in three steps
+## Welcome to Hotel Reservation API
 
-Get your documentation site running locally and make your first customization.
+This quickstart guide will help you make your first API call to the Hotel Reservation API. You'll learn how to retrieve a list of available hotel rooms in just a few steps.
 
-### Step 1: Set up your local environment
+## What You'll Build
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+By the end of this guide, you'll be able to:
+- Start the Hotel Reservation API server
+- Make your first API request to fetch hotel rooms
+- Understand the API response structure
 
-### Step 2: Deploy your changes
+## Prerequisites
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+Before you begin, make sure you have:
+- Node.js installed (version 14 or higher)
+- MySQL installed and running
+- A REST client (curl, Postman, or your browser)
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+If you haven't installed the Hotel Reservation API yet, check out the [Installation Guide](/installation) first.
 </Note>
+
+## Quick Start Steps
+
+<Steps>
+  <Step title="Start the API Server">
+    Navigate to your project directory and start the server:
+    
+    ```bash
+    cd reservaionFronEnd
+    node server.js
+    ```
+    
+    You should see the confirmation message:
+    
+    ```
+    Conexion exitosa a la base de datos
+    Servidor iniciado en el puerto 4000
+    ```
+  </Step>
+
+  <Step title="Make Your First API Call">
+    Open a new terminal window and make a GET request to fetch all hotel rooms:
+    
+    <CodeGroup>
+    ```bash curl
+    curl http://localhost:4000/habitaciones
+    ```
+    
+    ```javascript JavaScript
+    const response = await fetch('http://localhost:4000/habitaciones');
+    const rooms = await response.json();
+    console.log(rooms);
+    ```
+    
+    ```python Python
+    import requests
+    
+    response = requests.get('http://localhost:4000/habitaciones')
+    rooms = response.json()
+    print(rooms)
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Understand the Response">
+    The API returns a JSON array of hotel rooms with this structure:
+    
+    ```json
+    [
+      {
+        "id": 1,
+        "nombre": "101",
+        "tipo": "Suite",
+        "precio": "150.00"
+      },
+      {
+        "id": 2,
+        "nombre": "102",
+        "tipo": "Deluxe",
+        "precio": "120.00"
+      }
+    ]
+    ```
+    
+    Each room object contains:
+    - `id`: Unique identifier for the room
+    - `nombre`: Room number
+    - `tipo`: Room type (Suite, Deluxe, Standard, etc.)
+    - `precio`: Nightly rate in dollars
+  </Step>
+
+  <Step title="Try Creating a New Room">
+    Now let's add a new room to the database:
+    
+    <CodeGroup>
+    ```bash curl
+    curl -X POST http://localhost:4000/habitaciones \
+      -H "Content-Type: application/json" \
+      -d '{
+        "nombre": "103",
+        "tipo": "Standard",
+        "precio": "85.00"
+      }'
+    ```
+    
+    ```javascript JavaScript
+    const response = await fetch('http://localhost:4000/habitaciones', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        nombre: '103',
+        tipo: 'Standard',
+        precio: '85.00'
+      })
+    });
+    
+    const result = await response.json();
+    console.log(result);
+    ```
+    </CodeGroup>
+    
+    Success response:
+    
+    ```json
+    {
+      "message": "hanitacion agregado"
+    }
+    ```
+  </Step>
+</Steps>
+
+## Available API Endpoints
+
+The Hotel Reservation API provides three main resources:
+
+<CardGroup cols={3}>
+  <Card title="Habitaciones" icon="bed" href="/api/habitaciones">
+    Manage hotel rooms (habitaciones)
+  </Card>
+  
+  <Card title="Clientes" icon="user" href="/api/clientes">
+    Manage customer information (clientes)
+  </Card>
+  
+  <Card title="Reservaciones" icon="calendar" href="/api/reservaciones">
+    Handle room reservations (reservaciones)
+  </Card>
+</CardGroup>
+
+## What's Next?
+
+Now that you've made your first API call, here's what to explore next:
+
+<CardGroup cols={2}>
+  <Card title="API Reference" icon="book" href="/api/overview">
+    Explore all available endpoints and parameters
+  </Card>
+  
+  <Card title="Architecture" icon="sitemap" href="/architecture/overview">
+    Learn about the system architecture
+  </Card>
+  
+  <Card title="Error Handling" icon="triangle-exclamation" href="/api/error-handling">
+    Understand API error codes and responses
+  </Card>
+  
+  <Card title="Configuration" icon="gear" href="/guides/configuration">
+    Configure database and server settings
+  </Card>
+</CardGroup>
+
+<Warning>
+The default database configuration uses `root` user with password `1234`. Make sure to change these credentials for production environments.
+</Warning>
+
+## Need Help?
+
+If you encounter any issues:
+- Check that MySQL is running on port 3306
+- Verify the database `BDReservacion` exists
+- Ensure all dependencies are installed with `npm install`
+- Review the [Installation Guide](/installation) for detailed setup instructions

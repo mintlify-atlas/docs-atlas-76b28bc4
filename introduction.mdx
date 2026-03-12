@@ -1,0 +1,77 @@
+---
+title: Introduction
+description: Welcome to the Hotel Reservation API documentation
+---
+
+# Hotel Reservation API
+
+The Hotel Reservation API is a RESTful service for managing hotel reservations, rooms, and client information with a MySQL database backend. Built with Express.js, it provides a complete CRUD interface for hospitality management systems.
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Client Management" icon="users" href="/api/clientes">
+    Create, read, update, and delete client records with contact information
+  </Card>
+  <Card title="Room Management" icon="bed" href="/api/habitaciones">
+    Manage room inventory with types, names, and pricing
+  </Card>
+  <Card title="Reservation System" icon="calendar-check" href="/api/reservaciones">
+    Handle reservation bookings with folio numbers and client assignments
+  </Card>
+  <Card title="RESTful Design" icon="code" href="/api/overview">
+    Clean REST API endpoints with JSON request/response format
+  </Card>
+</CardGroup>
+
+## What You Can Build
+
+This API enables you to build:
+
+- **Hotel management systems** with complete reservation workflows
+- **Admin dashboards** for managing clients, rooms, and bookings
+- **Customer-facing booking interfaces** integrated with your frontend
+- **Reporting tools** for occupancy, revenue, and client analytics
+
+## Architecture Overview
+
+The API follows a standard MVC architecture:
+
+- **Express.js server** handling HTTP requests on port 4000
+- **MySQL database** storing clients, rooms, and reservations
+- **CORS-enabled** for cross-origin frontend integration
+- **RESTful endpoints** for each resource with standard HTTP methods
+
+## Quick Links
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get up and running in 5 minutes
+  </Card>
+  <Card title="API Reference" icon="book" href="/api/overview">
+    Explore all available endpoints
+  </Card>
+  <Card title="Database Schema" icon="database" href="/architecture/database-schema">
+    View the complete data model
+  </Card>
+  <Card title="Configuration" icon="gear" href="/guides/configuration">
+    Configure database and server settings
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<Steps>
+  <Step title="Install Dependencies">
+    Follow the [installation guide](/installation) to set up Node.js, MySQL, and project dependencies
+  </Step>
+  <Step title="Configure Database">
+    Set up your MySQL database and configure connection settings
+  </Step>
+  <Step title="Start the Server">
+    Launch the API server and verify it's running
+  </Step>
+  <Step title="Make Your First Request">
+    Test the API with a simple GET request to retrieve clients
+  </Step>
+</Steps>

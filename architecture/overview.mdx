@@ -1,0 +1,274 @@
+---
+title: Architecture Overview
+description: High-level architecture of the Hotel Reservation API system
+---
+
+## System Architecture
+
+The Hotel Reservation API follows a **Model-View-Controller (MVC)** architecture pattern, implementing a RESTful API server using Node.js and Express.js. The system is designed as a backend service that provides endpoints for managing hotel reservations, clients, and room inventory.
+
+### Architecture Diagram
+
+```
+┌─────────────────┐
+│  Frontend HTML  │
+│   (Client UI)   │
+└────────┬────────┘
+         │ HTTP Requests
+         │ (Port 4000)
+         ▼
+┌─────────────────────────────────┐
+│       Express.js Server         │
+│  ┌──────────────────────────┐   │
+│  │    Middleware Layer      │   │
+│  │  - CORS                  │   │
+│  │  - Body Parser (JSON)    │   │
+│  └──────────┬───────────────┘   │
+│             ▼                    │
+│  ┌──────────────────────────┐   │
+│  │      Router Layer        │   │
+│  │  - clientes.Router       │   │
+│  │  - habitaciones.Router   │   │
+│  │  - reservaciones.Router  │   │
+│  └──────────┬───────────────┘   │
+│             ▼                    │
+│  ┌──────────────────────────┐   │
+│  │   Controllers Layer      │   │
+│  │  - clientes.controllers  │   │
+│  │  - habitaciones.controllers│  │
+│  │  - reservaciones.controllers│ │
+│  └──────────┬───────────────┘   │
+│             ▼                    │
+│  ┌──────────────────────────┐   │
+│  │      Model Layer         │   │
+│  │  - database.js           │   │
+│  └──────────┬───────────────┘   │
+└─────────────┼───────────────────┘
+              ▼
+    ┌──────────────────┐
+    │  MySQL Database  │
+    │  BDReservacion   │
+    │   (Port 3306)    │
+    └──────────────────┘
+```
+
+## Request/Response Flow
+
+The typical flow of a request through the system:
+
+<Steps>
+  <Step title="Client Request">
+    The frontend HTML client sends an HTTP request (GET, POST, PUT, DELETE) to the Express server on port 4000.
+  </Step>
+  
+  <Step title="Middleware Processing">
+    The request passes through middleware layers:
+    - **CORS** middleware enables cross-origin requests
+    - **Body Parser** parses incoming JSON request bodies
+  </Step>
+  
+  <Step title="Route Matching">
+    Express routes the request to the appropriate router based on the URL path:
+    - `/clientes` → clientes.Router
+    - `/habitaciones` → habitaciones.Router
+    - `/reservaciones` → reservaciones.Router
+  </Step>
+  
+  <Step title="Controller Execution">
+    The router delegates to the corresponding controller function, which:
+    - Validates the request data
+    - Constructs SQL queries
+    - Executes database operations
+  </Step>
+  
+  <Step title="Database Interaction">
+    The controller uses the database connection to query the MySQL database (BDReservacion).
+  </Step>
+  
+  <Step title="Response">
+    The controller sends a JSON response back to the client with the results or error messages.
+  </Step>
+</Steps>
+
+## Technology Stack
+
+The Hotel Reservation API is built with the following technologies:
+
+<CardGroup cols={2}>
+  <Card title="Runtime" icon="node">
+    **Node.js** - JavaScript runtime environment
+  </Card>
+  
+  <Card title="Web Framework" icon="server">
+    **Express.js v4.21.1** - Minimal web application framework
+  </Card>
+  
+  <Card title="Database" icon="database">
+    **MySQL2 v3.11.4** - MySQL client with prepared statement support
+  </Card>
+  
+  <Card title="Middleware" icon="gear">
+    **CORS v2.8.5** - Cross-Origin Resource Sharing
+    
+    **Body Parser v1.20.3** - JSON/URL-encoded body parsing
+  </Card>
+</CardGroup>
+
+### Dependencies
+
+From `package.json`:
+
+```json
+"dependencies": {
+  "body-parser": "^1.20.3",
+  "cors": "^2.8.5",
+  "express": "^4.21.1",
+  "mysql2": "^3.11.4"
+}
+```
+
+## Server Configuration
+
+The server is configured in `server.js` located at `~/workspace/source/reservaionFronEnd/server.js`.
+
+### Port Configuration
+
+The server runs on **port 4000**:
+
+```javascript server.js
+const PORT = 4000;
+//Puertos de servicios: mysql: 3306, http:80,8080, ftp: 21 y 22, etc.
+
+app.listen(PORT, () => {
+    console.log(`Servidor iniciado en el puerto ${PORT}`);
+})
+```
+
+<Note>
+  The MySQL database runs on the default port 3306, while the Express API server runs on port 4000.
+</Note>
+
+### Middleware Configuration
+
+The middleware is configured in the following order:
+
+```javascript server.js
+//Paso 4: Configurar el Middleware
+app.use(cors());
+app.use(bodyParser.json());
+app.use(clientesRouter)
+app.use(habitacionRouter)
+app.use(reservacionRouter)
+```
+
+<AccordionGroup>
+  <Accordion title="CORS Middleware">
+    Enables Cross-Origin Resource Sharing, allowing the frontend (running on a different origin) to make requests to the API server.
+    
+    ```javascript
+    app.use(cors());
+    ```
+  </Accordion>
+  
+  <Accordion title="Body Parser Middleware">
+    Parses incoming request bodies in JSON format and makes the data available in `req.body`.
+    
+    ```javascript
+    app.use(bodyParser.json());
+    ```
+  </Accordion>
+  
+  <Accordion title="Router Middleware">
+    Mounts the three main routers that handle different resource endpoints:
+    - `clientesRouter` - Handles `/clientes` endpoints
+    - `habitacionRouter` - Handles `/habitaciones` endpoints
+    - `reservacionRouter` - Handles `/reservaciones` endpoints
+  </Accordion>
+</AccordionGroup>
+
+## Server Initialization
+
+The complete server setup from `server.js`:
+
+```javascript server.js
+//Paso 1: Importar los paquetes instalados
+const express = require('express');
+const bodyParser = require('body-parser');
+const clientesRouter = require('./router/clientes.Router');
+const habitacionRouter = require('./router/habitaciones.Router');
+const reservacionRouter = require('./router/reservaciones.Router');
+const cors = require("cors");
+
+//Paso 2: Crear una instancia de EXPRESS
+const app = express();
+
+//Paso 3: Definir el número de puerto
+const PORT = 4000;
+
+//Paso 4: Configurar el Middleware
+app.use(cors());
+app.use(bodyParser.json());
+app.use(clientesRouter)
+app.use(habitacionRouter)
+app.use(reservacionRouter)
+
+//Paso 5: Definir el metodo para ejecutar el servidor
+app.listen(PORT, () => {
+    console.log(`Servidor iniciado en el puerto ${PORT}`);
+})
+```
+
+## MVC Pattern Implementation
+
+The application strictly follows the MVC pattern:
+
+### Model Layer
+- **Location**: `/model` directory
+- **Responsibility**: Database connection and data access
+- **Files**: `database.js`, `clientes.model.js`, `habitaciones.model.js`
+
+### Controller Layer
+- **Location**: `/controllers` directory
+- **Responsibility**: Business logic and request handling
+- **Files**: `clientes.controllers.js`, `habitaciones.controllers.js`, `reservaciones.controllers.js`
+
+### Router Layer (View/Interface)
+- **Location**: `/router` directory
+- **Responsibility**: Route definitions and HTTP method mapping
+- **Files**: `clientes.Router.js`, `habitaciones.Router.js`, `reservaciones.Router.js`
+
+<Tip>
+  Each resource (clientes, habitaciones, reservaciones) has its own router, controller, and follows a consistent naming convention.
+</Tip>
+
+## API Design Principles
+
+<CardGroup cols={2}>
+  <Card title="RESTful Design" icon="route">
+    Uses standard HTTP methods (GET, POST, PUT, DELETE) mapped to CRUD operations
+  </Card>
+  
+  <Card title="JSON Communication" icon="code">
+    All request and response bodies use JSON format
+  </Card>
+  
+  <Card title="Stateless" icon="circle">
+    Each request contains all necessary information; no session state on server
+  </Card>
+  
+  <Card title="Resource-Based" icon="folder-tree">
+    URLs represent resources (clientes, habitaciones, reservaciones)
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Database Schema" icon="database" href="/architecture/database-schema">
+    Learn about the database structure and table relationships
+  </Card>
+  
+  <Card title="Project Structure" icon="folder-tree" href="/architecture/project-structure">
+    Explore the file organization and directory layout
+  </Card>
+</CardGroup>

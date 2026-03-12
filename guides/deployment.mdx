@@ -1,0 +1,592 @@
+---
+title: 'Deployment Guide'
+description: 'Deploy the Hotel Reservation API to production'
+---
+
+## Overview
+
+This guide covers best practices for deploying the Hotel Reservation API to a production environment, including server setup, process management, security, and monitoring.
+
+## Pre-Deployment Checklist
+
+Before deploying to production, ensure you have:
+
+- [ ] Production database setup and configured
+- [ ] Environment variables configured
+- [ ] Security measures implemented
+- [ ] SSL certificate obtained (if needed)
+- [ ] Monitoring and logging configured
+- [ ] Backup strategy defined
+
+## Environment Setup
+
+### Production Server Requirements
+
+<Note>
+  **Minimum Requirements:**
+  - Node.js v14 or higher
+  - MySQL v5.7 or higher
+  - 1GB RAM (2GB recommended)
+  - 10GB disk space
+  - Ubuntu 20.04 LTS or similar Linux distribution
+</Note>
+
+### Installing Dependencies
+
+<Steps>
+  <Step title="Update System">
+    ```bash
+    sudo apt update
+    sudo apt upgrade -y
+    ```
+  </Step>
+  
+  <Step title="Install Node.js">
+    ```bash
+    curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+    sudo apt install -y nodejs
+    
+    # Verify installation
+    node --version
+    npm --version
+    ```
+  </Step>
+  
+  <Step title="Install MySQL">
+    ```bash
+    sudo apt install mysql-server -y
+    sudo mysql_secure_installation
+    ```
+  </Step>
+  
+  <Step title="Install Process Manager">
+    ```bash
+    sudo npm install -g pm2
+    ```
+  </Step>
+</Steps>
+
+## Database Setup
+
+### Create Production Database
+
+<Steps>
+  <Step title="Connect to MySQL">
+    ```bash
+    sudo mysql -u root -p
+    ```
+  </Step>
+  
+  <Step title="Create Database and User">
+    ```sql
+    -- Create the database
+    CREATE DATABASE BDReservacion;
+    
+    -- Create a dedicated user
+    CREATE USER 'reservacion_app'@'localhost' IDENTIFIED BY 'strong_secure_password';
+    
+    -- Grant necessary privileges
+    GRANT SELECT, INSERT, UPDATE, DELETE ON BDReservacion.* TO 'reservacion_app'@'localhost';
+    
+    -- Apply changes
+    FLUSH PRIVILEGES;
+    
+    -- Exit MySQL
+    EXIT;
+    ```
+    
+    <Warning>
+      Use a strong password for the database user. Never use simple passwords in production.
+    </Warning>
+  </Step>
+  
+  <Step title="Import Database Schema">
+    ```bash
+    # Create tables using SQL file
+    mysql -u reservacion_app -p BDReservacion < schema.sql
+    ```
+    
+    Or execute the table creation statements from the [Setup Guide](/guides/setup#create-tables).
+  </Step>
+</Steps>
+
+### Database Migration
+
+If migrating from development:
+
+```bash
+# Export from development
+mysqldump -u root -p BDReservacion > backup.sql
+
+# Import to production
+mysql -u reservacion_app -p BDReservacion < backup.sql
+```
+
+## Application Deployment
+
+### Clone and Configure
+
+<Steps>
+  <Step title="Clone Repository">
+    ```bash
+    cd /var/www
+    git clone <repository-url> hotel-api
+    cd hotel-api
+    ```
+  </Step>
+  
+  <Step title="Install Dependencies">
+    ```bash
+    npm install --production
+    ```
+  </Step>
+  
+  <Step title="Configure Environment Variables">
+    Create a `.env` file:
+    
+    ```bash .env
+    # Server Configuration
+    PORT=4000
+    NODE_ENV=production
+    
+    # Database Configuration
+    DB_HOST=localhost
+    DB_USER=reservacion_app
+    DB_PASSWORD=strong_secure_password
+    DB_NAME=BDReservacion
+    DB_PORT=3306
+    
+    # CORS Configuration
+    CORS_ORIGIN=https://yourdomain.com
+    ```
+    
+    <Warning>
+      Ensure `.env` file has restricted permissions:
+      ```bash
+      chmod 600 .env
+      ```
+    </Warning>
+  </Step>
+  
+  <Step title="Update Database Configuration">
+    Modify `model/database.js` to use environment variables:
+    
+    ```javascript
+    require('dotenv').config();
+    const mysql = require('mysql2');
+    
+    const conexion = mysql.createConnection({
+        host: process.env.DB_HOST || 'localhost',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD,
+        database: process.env.DB_NAME || 'BDReservacion',
+        port: process.env.DB_PORT || 3306
+    });
+    
+    module.exports = conexion;
+    ```
+  </Step>
+</Steps>
+
+## Process Management with PM2
+
+### Starting the Application
+
+```bash
+# Start the application
+pm2 start server.js --name hotel-api
+
+# View logs
+pm2 logs hotel-api
+
+# View status
+pm2 status
+```
+
+### PM2 Ecosystem File
+
+Create `ecosystem.config.js` for advanced configuration:
+
+```javascript ecosystem.config.js
+module.exports = {
+  apps: [{
+    name: 'hotel-api',
+    script: './server.js',
+    instances: 2,
+    exec_mode: 'cluster',
+    env: {
+      NODE_ENV: 'production',
+      PORT: 4000
+    },
+    error_file: './logs/err.log',
+    out_file: './logs/out.log',
+    log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+    merge_logs: true,
+    max_memory_restart: '500M',
+    restart_delay: 4000,
+    autorestart: true
+  }]
+};
+```
+
+Start with ecosystem file:
+
+```bash
+pm2 start ecosystem.config.js
+```
+
+### Auto-Start on Boot
+
+```bash
+# Generate startup script
+pm2 startup
+
+# Save current process list
+pm2 save
+```
+
+### PM2 Commands
+
+<Accordion title="Common PM2 Commands">
+  ```bash
+  # Restart application
+  pm2 restart hotel-api
+  
+  # Stop application
+  pm2 stop hotel-api
+  
+  # Delete from PM2
+  pm2 delete hotel-api
+  
+  # Monitor resources
+  pm2 monit
+  
+  # View logs
+  pm2 logs hotel-api --lines 100
+  
+  # Reload (zero-downtime)
+  pm2 reload hotel-api
+  ```
+</Accordion>
+
+## Reverse Proxy with Nginx
+
+### Install Nginx
+
+```bash
+sudo apt install nginx -y
+```
+
+### Configure Nginx
+
+Create a configuration file:
+
+```nginx /etc/nginx/sites-available/hotel-api
+server {
+    listen 80;
+    server_name api.yourdomain.com;
+    
+    # Security headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    
+    # API proxy
+    location / {
+        proxy_pass http://localhost:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+        
+        # Timeouts
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+    }
+    
+    # Health check endpoint
+    location /health {
+        access_log off;
+        return 200 "healthy\n";
+        add_header Content-Type text/plain;
+    }
+}
+```
+
+### Enable Site
+
+```bash
+# Create symbolic link
+sudo ln -s /etc/nginx/sites-available/hotel-api /etc/nginx/sites-enabled/
+
+# Test configuration
+sudo nginx -t
+
+# Reload Nginx
+sudo systemctl reload nginx
+```
+
+### SSL Configuration with Let's Encrypt
+
+```bash
+# Install Certbot
+sudo apt install certbot python3-certbot-nginx -y
+
+# Obtain SSL certificate
+sudo certbot --nginx -d api.yourdomain.com
+
+# Auto-renewal (certbot sets this up automatically)
+sudo certbot renew --dry-run
+```
+
+## Security Best Practices
+
+<Warning>
+  Security is critical for production deployments. Follow these best practices to protect your API.
+</Warning>
+
+### Application Security
+
+<Steps>
+  <Step title="Install Security Packages">
+    ```bash
+    npm install helmet express-rate-limit dotenv
+    ```
+  </Step>
+  
+  <Step title="Update server.js">
+    ```javascript
+    require('dotenv').config();
+    const express = require('express');
+    const helmet = require('helmet');
+    const rateLimit = require('express-rate-limit');
+    const cors = require('cors');
+    
+    const app = express();
+    
+    // Security headers
+    app.use(helmet());
+    
+    // Rate limiting
+    const limiter = rateLimit({
+        windowMs: 15 * 60 * 1000, // 15 minutes
+        max: 100 // limit each IP to 100 requests per windowMs
+    });
+    app.use(limiter);
+    
+    // CORS (restrict to your domain)
+    const corsOptions = {
+        origin: process.env.CORS_ORIGIN || 'https://yourdomain.com',
+        optionsSuccessStatus: 200
+    };
+    app.use(cors(corsOptions));
+    
+    // Rest of your configuration...
+    ```
+  </Step>
+</Steps>
+
+### Server Security
+
+```bash
+# Configure firewall
+sudo ufw allow 22/tcp    # SSH
+sudo ufw allow 80/tcp    # HTTP
+sudo ufw allow 443/tcp   # HTTPS
+sudo ufw enable
+
+# Fail2ban for SSH protection
+sudo apt install fail2ban -y
+sudo systemctl enable fail2ban
+sudo systemctl start fail2ban
+```
+
+### Database Security
+
+<Accordion title="MySQL Security Hardening">
+  ```sql
+  -- Remove anonymous users
+  DELETE FROM mysql.user WHERE User='';
+  
+  -- Disallow root login remotely
+  DELETE FROM mysql.user WHERE User='root' AND Host NOT IN ('localhost', '127.0.0.1', '::1');
+  
+  -- Remove test database
+  DROP DATABASE IF EXISTS test;
+  DELETE FROM mysql.db WHERE Db='test' OR Db='test\\_%';
+  
+  -- Reload privilege tables
+  FLUSH PRIVILEGES;
+  ```
+</Accordion>
+
+## Monitoring and Logging
+
+### Application Logging
+
+Install morgan for HTTP request logging:
+
+```bash
+npm install morgan
+```
+
+Update `server.js`:
+
+```javascript
+const morgan = require('morgan');
+const fs = require('fs');
+const path = require('path');
+
+// Create logs directory
+const logDirectory = path.join(__dirname, 'logs');
+fs.existsSync(logDirectory) || fs.mkdirSync(logDirectory);
+
+// Create write stream
+const accessLogStream = fs.createWriteStream(
+    path.join(logDirectory, 'access.log'),
+    { flags: 'a' }
+);
+
+// Setup logger
+app.use(morgan('combined', { stream: accessLogStream }));
+```
+
+### PM2 Monitoring
+
+```bash
+# Real-time monitoring
+pm2 monit
+
+# Web dashboard (optional)
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:max_size 10M
+pm2 set pm2-logrotate:retain 7
+```
+
+### System Monitoring
+
+Install monitoring tools:
+
+```bash
+# htop for process monitoring
+sudo apt install htop -y
+
+# netdata for comprehensive monitoring
+bash <(curl -Ss https://my-netdata.io/kickstart.sh)
+```
+
+## Backup Strategy
+
+### Database Backups
+
+Create automated backup script:
+
+```bash backup.sh
+#!/bin/bash
+
+BACKUP_DIR="/var/backups/mysql"
+DATE=$(date +%Y%m%d_%H%M%S)
+DB_NAME="BDReservacion"
+DB_USER="reservacion_app"
+DB_PASS="your_password"
+
+mkdir -p $BACKUP_DIR
+
+# Backup database
+mysqldump -u $DB_USER -p$DB_PASS $DB_NAME | gzip > $BACKUP_DIR/backup_$DATE.sql.gz
+
+# Remove backups older than 7 days
+find $BACKUP_DIR -type f -name "*.sql.gz" -mtime +7 -delete
+
+echo "Backup completed: backup_$DATE.sql.gz"
+```
+
+Make executable and schedule with cron:
+
+```bash
+chmod +x backup.sh
+
+# Add to crontab (daily at 2 AM)
+crontab -e
+# Add line:
+0 2 * * * /path/to/backup.sh
+```
+
+## Health Checks
+
+Add a health check endpoint:
+
+```javascript server.js
+app.get('/health', (req, res) => {
+    res.status(200).json({
+        status: 'healthy',
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime()
+    });
+});
+```
+
+## Deployment Checklist
+
+Before going live:
+
+- [ ] Environment variables configured
+- [ ] Database user with minimal privileges
+- [ ] SSL certificate installed
+- [ ] Firewall configured
+- [ ] PM2 auto-start enabled
+- [ ] Nginx reverse proxy configured
+- [ ] Security headers enabled
+- [ ] Rate limiting enabled
+- [ ] Logging configured
+- [ ] Backup strategy implemented
+- [ ] Monitoring tools installed
+- [ ] Health check endpoint working
+
+## Troubleshooting
+
+<Accordion title="Application won't start">
+  Check logs:
+  ```bash
+  pm2 logs hotel-api
+  journalctl -u nginx
+  ```
+  
+  Common issues:
+  - Missing environment variables
+  - Database connection failure
+  - Port already in use
+</Accordion>
+
+<Accordion title="High memory usage">
+  Restart the application:
+  ```bash
+  pm2 restart hotel-api
+  ```
+  
+  Consider:
+  - Implementing database connection pooling
+  - Adding memory limits in PM2
+  - Optimizing queries
+</Accordion>
+
+<Accordion title="Slow API responses">
+  Check:
+  - Database query performance
+  - Server resources (CPU, RAM)
+  - Network latency
+  - Add database indexes for frequently queried fields
+</Accordion>
+
+## Next Steps
+
+- Review the [Configuration Guide](/guides/configuration) for optimization
+- Set up monitoring dashboards
+- Implement automated testing
+- Configure continuous deployment (CI/CD)
+- Plan scaling strategy for growth

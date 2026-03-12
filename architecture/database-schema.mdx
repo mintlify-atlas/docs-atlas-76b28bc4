@@ -1,0 +1,419 @@
+---
+title: Database Schema
+description: Database structure, tables, and relationships for the Hotel Reservation system
+---
+
+## Database Overview
+
+The Hotel Reservation API uses a MySQL database to store all application data.
+
+<Info>
+  **Database Name**: `BDReservacion`
+  
+  **Database Server**: MySQL (Port 3306)
+  
+  **Connection**: Configured in `model/database.js`
+</Info>
+
+## Database Connection
+
+The database connection is established using the `mysql2` package:
+
+```javascript model/database.js
+//Paso 1: Crear el objeto "mysql2"
+const mysql = require('mysql2');
+
+//Paso 2: Crear el objeto de conexion.
+const conexion = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: '1234',
+    database: 'BDReservacion'
+})
+
+//Paso 3: Establecer la conexiona a la base de datos.
+conexion.connect((err) =>{
+    if (err) throw err;
+    console.log("Conexion exitosa a la base de datos")
+})
+
+//Paso 4: Exportar el objeto: db, para ser usado en otros archivos.
+module.exports = conexion;
+```
+
+<Warning>
+  The connection configuration includes hardcoded credentials. In production, these should be moved to environment variables.
+</Warning>
+
+## Database Tables
+
+The database consists of three main tables:
+
+<CardGroup cols={3}>
+  <Card title="cliente" icon="user">
+    Stores customer information
+  </Card>
+  
+  <Card title="habitaciones" icon="bed">
+    Stores room inventory
+  </Card>
+  
+  <Card title="reservaciones" icon="calendar">
+    Stores reservation records
+  </Card>
+</CardGroup>
+
+## Table: `cliente`
+
+Stores information about hotel customers.
+
+### Schema
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INT | PRIMARY KEY, AUTO_INCREMENT | Unique client identifier |
+| `nombre` | VARCHAR | NOT NULL | Client's full name |
+| `correo` | VARCHAR | NOT NULL | Client's email address |
+| `telefono` | VARCHAR | NOT NULL | Client's phone number |
+
+### SQL Creation Statement
+
+```sql
+CREATE TABLE `cliente` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(255) NOT NULL,
+  `correo` VARCHAR(255) NOT NULL,
+  `telefono` VARCHAR(20) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+### Operations
+
+Based on `controllers/clientes.controllers.js`, the following operations are supported:
+
+<Tabs>
+  <Tab title="SELECT">
+    ```javascript
+    const SQL = "SELECT * FROM `cliente`";
+    conexion.query(SQL, (err, results) => {
+        if (err) throw err;
+        res.json(results);
+    });
+    ```
+    Returns all client records.
+  </Tab>
+  
+  <Tab title="INSERT">
+    ```javascript
+    const { nombre, correo, telefono } = req.body;
+    const SQL = "INSERT INTO `cliente` (nombre, correo, telefono) VALUES (?, ?, ?)";
+    conexion.query(SQL, [nombre, correo, telefono], (err, results) => {
+        if (err) throw err;
+        res.json({ message: "Cliente agregado" });
+    });
+    ```
+    Adds a new client record.
+  </Tab>
+  
+  <Tab title="UPDATE">
+    ```javascript
+    const id = req.params.id;
+    const { nombre, correo, telefono } = req.body;
+    const SQL = "UPDATE `cliente` SET nombre=?, correo=?, telefono=? WHERE id=?";
+    conexion.query(SQL, [nombre, correo, telefono, id], (err, results) => {
+        if (err) throw err;
+        res.json({ message: "Cliente actualizado" });
+    });
+    ```
+    Updates an existing client record.
+  </Tab>
+  
+  <Tab title="DELETE">
+    ```javascript
+    const id = req.params.id;
+    const SQL = "DELETE FROM `cliente` WHERE id=?";
+    conexion.query(SQL, id, (err, results) => {
+        if (err) throw err;
+        res.json({ message: "Cliente eliminado" });
+    });
+    ```
+    Deletes a client record by ID.
+  </Tab>
+</Tabs>
+
+## Table: `habitaciones`
+
+Stores information about hotel rooms.
+
+### Schema
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INT | PRIMARY KEY, AUTO_INCREMENT | Unique room identifier |
+| `nombre` | VARCHAR | NOT NULL | Room name/number |
+| `tipo` | VARCHAR | NOT NULL | Room type (single, double, suite, etc.) |
+| `precio` | DECIMAL | NOT NULL | Room price per night |
+
+### SQL Creation Statement
+
+```sql
+CREATE TABLE `habitaciones` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(255) NOT NULL,
+  `tipo` VARCHAR(100) NOT NULL,
+  `precio` DECIMAL(10, 2) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+### Operations
+
+Based on `controllers/habitaciones.controllers.js`:
+
+<Tabs>
+  <Tab title="SELECT">
+    ```javascript
+    const SQL = "SELECT * FROM `habitaciones`";
+    conexion.query(SQL, (err, results) => {
+        if (err) throw err;
+        res.json(results);
+    });
+    ```
+  </Tab>
+  
+  <Tab title="INSERT">
+    ```javascript
+    const { nombre, tipo, precio } = req.body;
+    const SQL = "INSERT INTO `habitaciones` (nombre, tipo, precio) VALUES (?, ?, ?)";
+    conexion.query(SQL, [nombre, tipo, precio], (err, results) => {
+        if (err) throw err;
+        res.json({ message: "hanitacion agregado" });
+    });
+    ```
+  </Tab>
+  
+  <Tab title="UPDATE">
+    ```javascript
+    const id = req.params.id;
+    const { nombre, tipo, precio } = req.body;
+    const SQL = "UPDATE `habitaciones` SET nombre=?, tipo=?, precio=? WHERE id=?";
+    conexion.query(SQL, [nombre, tipo, precio, id], (err, results) => {
+        if (err) throw err;
+        res.json({ message: "habitacion actualizado" });
+    });
+    ```
+  </Tab>
+  
+  <Tab title="DELETE">
+    ```javascript
+    const id = req.params.id;
+    const SQL = "DELETE FROM `habitaciones` WHERE id=?";
+    conexion.query(SQL, id, (err, results) => {
+        if (err) throw err;
+        res.json({ message: "habitacion eliminado" });
+    });
+    ```
+  </Tab>
+</Tabs>
+
+## Table: `reservaciones`
+
+Stores reservation records linking clients to rooms.
+
+### Schema
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| `id` | INT | PRIMARY KEY, AUTO_INCREMENT | Unique reservation identifier |
+| `folio` | VARCHAR | NOT NULL | Reservation folio/confirmation number |
+| `nombrecliente` | VARCHAR | NOT NULL | Client name associated with reservation |
+
+### SQL Creation Statement
+
+```sql
+CREATE TABLE `reservaciones` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `folio` VARCHAR(100) NOT NULL,
+  `nombrecliente` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+<Note>
+  Currently, the `reservaciones` table stores the client name as a string rather than using a foreign key relationship. This could be enhanced to use a foreign key to the `cliente.id` field.
+</Note>
+
+### Operations
+
+Based on `controllers/reservaciones.controllers.js`:
+
+<Tabs>
+  <Tab title="SELECT">
+    ```javascript
+    const SQL = "SELECT * FROM `reservaciones`";
+    conexion.query(SQL, (err, results) => {
+        if (err) throw err;
+        res.json(results);
+    });
+    ```
+  </Tab>
+  
+  <Tab title="INSERT">
+    ```javascript
+    const { folio, nombrecliente } = req.body;
+    const SQL = "INSERT INTO `reservaciones` (folio, nombrecliente) VALUES (?, ?, ?)";
+    conexion.query(SQL, [folio, nombrecliente], (err, results) => {
+        if (err) {
+            console.error(err);
+            res.status(500).json({ message: "Error al guardar reservación" });
+        } else {
+            res.json({ message: "Reservación agregada correctamente" });
+        }
+    });
+    ```
+  </Tab>
+  
+  <Tab title="UPDATE">
+    ```javascript
+    const id = req.params.id;
+    const { folio, nombrecliente } = req.body;
+    const SQL = "UPDATE `reservaciones` SET folio=?, nombrecliente=? WHERE id=?";
+    conexion.query(SQL, [folio, nombrecliente, id], (err, results) => {
+        if (err) throw err;
+        if (results.affectedRows === 0) {
+            res.status(404).json({ message: "Reservación no encontrada" });
+        } else {
+            res.json({ message: "Reservación actualizada correctamente" });
+        }
+    });
+    ```
+  </Tab>
+  
+  <Tab title="DELETE">
+    ```javascript
+    const id = req.params.id;
+    const SQL = "DELETE FROM `reservaciones` WHERE id=?";
+    conexion.query(SQL, id, (err, results) => {
+        if (err) throw err;
+        if (results.affectedRows === 0) {
+            res.status(404).json({ message: "Reservación no encontrada" });
+        } else {
+            res.json({ message: "Reservación eliminada correctamente" });
+        }
+    });
+    ```
+  </Tab>
+</Tabs>
+
+## Table Relationships
+
+Current relationship structure:
+
+```mermaid
+erDiagram
+    cliente ||--o{ reservaciones : "has many (by name)"
+    habitaciones ||--o{ reservaciones : "can be reserved"
+    
+    cliente {
+        int id PK
+        varchar nombre
+        varchar correo
+        varchar telefono
+    }
+    
+    habitaciones {
+        int id PK
+        varchar nombre
+        varchar tipo
+        decimal precio
+    }
+    
+    reservaciones {
+        int id PK
+        varchar folio
+        varchar nombrecliente
+    }
+```
+
+<Warning>
+  The current schema has limitations:
+  - `reservaciones.nombrecliente` stores names as strings, not foreign keys
+  - No direct link between reservations and specific rooms
+  - No date fields for check-in/check-out
+  - No foreign key constraints enforced at the database level
+</Warning>
+
+## Database Setup Script
+
+To set up the complete database, run the following SQL:
+
+```sql
+-- Create database
+CREATE DATABASE IF NOT EXISTS `BDReservacion` 
+DEFAULT CHARACTER SET utf8mb4 
+COLLATE utf8mb4_unicode_ci;
+
+USE `BDReservacion`;
+
+-- Create cliente table
+CREATE TABLE `cliente` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(255) NOT NULL,
+  `correo` VARCHAR(255) NOT NULL,
+  `telefono` VARCHAR(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `correo` (`correo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create habitaciones table
+CREATE TABLE `habitaciones` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(255) NOT NULL,
+  `tipo` VARCHAR(100) NOT NULL,
+  `precio` DECIMAL(10, 2) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create reservaciones table
+CREATE TABLE `reservaciones` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `folio` VARCHAR(100) NOT NULL,
+  `nombrecliente` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `folio` (`folio`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Prepared Statements
+
+All database queries use **prepared statements** with parameterized queries to prevent SQL injection:
+
+<Tabs>
+  <Tab title="Parameterized Query">
+    ```javascript
+    const SQL = "INSERT INTO `cliente` (nombre, correo, telefono) VALUES (?, ?, ?)";
+    conexion.query(SQL, [nombre, correo, telefono], callback);
+    ```
+    The `?` placeholders are safely replaced with the array values.
+  </Tab>
+  
+  <Tab title="Why This Matters">
+    Prepared statements prevent SQL injection attacks by:
+    - Separating SQL logic from data
+    - Automatically escaping special characters
+    - Treating input as data, never as executable code
+  </Tab>
+</Tabs>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="API Endpoints" icon="route" href="/api/overview">
+    Learn how to interact with the database through the API
+  </Card>
+  
+  <Card title="Project Structure" icon="folder-tree" href="/architecture/project-structure">
+    Understand how database models fit into the project
+  </Card>
+</CardGroup>

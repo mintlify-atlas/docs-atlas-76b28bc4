@@ -1,0 +1,351 @@
+---
+title: 'Error Handling'
+description: 'Understanding error handling in the Hotel Reservation API'
+---
+
+## Overview
+
+The Hotel Reservation API uses standard HTTP status codes and JSON responses to indicate the success or failure of API requests. This guide explains how errors are handled and what to expect when things go wrong.
+
+## Error Response Format
+
+### Success Responses
+
+Successful operations typically return a JSON object with a message:
+
+```json
+{
+  "message": "Cliente agregado"
+}
+```
+
+For GET requests, successful responses return an array of objects:
+
+```json
+[
+  {
+    "id": 1,
+    "nombre": "Juan Pérez",
+    "correo": "juan@example.com"
+  }
+]
+```
+
+### Error Responses
+
+Error responses include a status code and a JSON message:
+
+```json
+{
+  "message": "Error al guardar reservación"
+}
+```
+
+or
+
+```json
+{
+  "message": "Reservación no encontrada"
+}
+```
+
+## HTTP Status Codes
+
+The API uses the following HTTP status codes:
+
+<ResponseField name="200 OK" type="success">
+  The request was successful. Used for successful GET, PUT, and DELETE operations.
+</ResponseField>
+
+<ResponseField name="404 Not Found" type="error">
+  The requested resource was not found. Returned when trying to update or delete a non-existent record.
+</ResponseField>
+
+<ResponseField name="500 Internal Server Error" type="error">
+  A server error occurred. This typically indicates a database error or unhandled exception.
+</ResponseField>
+
+## Error Handling Patterns
+
+### Database Errors
+
+The API implements two patterns for handling database errors:
+
+#### Pattern 1: Throw Error (Most Endpoints)
+
+Most endpoints throw errors when database operations fail:
+
+```javascript
+conexion.query(SQL, (err, results) => {
+    if (err) throw err;
+    res.json(results);
+});
+```
+
+<Warning>
+  When an error is thrown, the server will crash unless proper error handling middleware is implemented. This can result in a 500 Internal Server Error response.
+</Warning>
+
+Reference: controllers/clientes.controllers.js:6
+
+#### Pattern 2: Error Response (Reservaciones)
+
+The reservaciones endpoints handle errors more gracefully:
+
+```javascript
+conexion.query(SQL, [folio, nombrecliente], (err, results) => {
+    if (err) {
+        console.error(err);
+        res.status(500).json({ message: "Error al guardar reservación" });
+    } else {
+        res.json({ message: "Reservación agregada correctamente" });
+    }
+});
+```
+
+Reference: controllers/reservaciones.controllers.js:17-22
+
+## Common Error Scenarios
+
+### 1. Resource Not Found
+
+**Scenario:** Attempting to update or delete a record that doesn't exist.
+
+**Endpoints:** `/reservaciones/:id` (PUT, DELETE)
+
+**Status Code:** `404 Not Found`
+
+**Response:**
+
+```json
+{
+  "message": "Reservación no encontrada"
+}
+```
+
+**Example:**
+
+```javascript
+if (results.affectedRows === 0) {
+    res.status(404).json({ message: "Reservación no encontrada" });
+}
+```
+
+Reference: controllers/reservaciones.controllers.js:34-35
+
+### 2. Database Connection Error
+
+**Scenario:** Unable to connect to the MySQL database.
+
+**Cause:** Database server is down, incorrect credentials, or network issues.
+
+**Status Code:** Server crash or `500 Internal Server Error`
+
+**Prevention:** Ensure the database connection is configured correctly:
+
+```javascript
+const conexion = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: '1234',
+    database: 'BDReservacion'
+})
+```
+
+Reference: model/database.js:5-11
+
+### 3. SQL Query Error
+
+**Scenario:** Invalid SQL query, constraint violation, or data type mismatch.
+
+**Status Code:** `500 Internal Server Error`
+
+**Common Causes:**
+- Foreign key constraint violations
+- Unique constraint violations
+- Invalid data types
+- Missing required fields
+
+**Example Error:**
+
+```json
+{
+  "message": "Error al guardar reservación"
+}
+```
+
+Reference: controllers/reservaciones.controllers.js:19
+
+### 4. Missing Request Body Fields
+
+**Scenario:** Required fields are missing from the request body.
+
+**Current Behavior:** May result in SQL errors or undefined values being inserted.
+
+<Warning>
+  The API does not currently implement request validation. Missing fields may cause database errors or unexpected behavior.
+</Warning>
+
+**Example:**
+
+```javascript
+const { nombre, correo, telefono } = req.body;
+// If any field is undefined, the query may fail
+```
+
+Reference: controllers/clientes.controllers.js:12
+
+## Validation Errors
+
+<Info>
+  The API does not currently implement input validation. Consider adding validation middleware like `express-validator` to handle validation errors before database operations.
+</Info>
+
+### Recommended Validation
+
+For production use, consider implementing:
+
+- **Required field validation:** Ensure all required fields are present
+- **Data type validation:** Verify correct data types (strings, numbers, etc.)
+- **Format validation:** Validate email format, phone number format, etc.
+- **Length validation:** Check minimum and maximum lengths
+- **Sanitization:** Remove potentially harmful input
+
+## Error Handling Best Practices
+
+<Steps>
+  <Step title="Check Response Status">
+    Always check the HTTP status code before processing the response.
+    
+    ```javascript
+    if (response.status === 404) {
+      console.error('Resource not found');
+    }
+    ```
+  </Step>
+  
+  <Step title="Handle Network Errors">
+    Implement try-catch blocks to handle network failures.
+    
+    ```javascript
+    try {
+      const response = await fetch('http://localhost:4000/clientes');
+      const data = await response.json();
+    } catch (error) {
+      console.error('Network error:', error);
+    }
+    ```
+  </Step>
+  
+  <Step title="Display User-Friendly Messages">
+    Convert technical error messages into user-friendly notifications.
+  </Step>
+  
+  <Step title="Log Errors for Debugging">
+    Keep detailed logs of errors for troubleshooting.
+  </Step>
+</Steps>
+
+## Error Handling by Resource
+
+### Clientes (Clients)
+
+**Error Pattern:** Throws errors on database failures
+
+**Affected Rows Check:** Not implemented
+
+**Status Codes:**
+- `200`: Success
+- `500`: Database error (server crash)
+
+Reference: controllers/clientes.controllers.js
+
+### Habitaciones (Rooms)
+
+**Error Pattern:** Throws errors on database failures
+
+**Affected Rows Check:** Not implemented
+
+**Status Codes:**
+- `200`: Success
+- `500`: Database error (server crash)
+
+Reference: controllers/habitaciones.controllers.js
+
+### Reservaciones (Reservations)
+
+**Error Pattern:** Mixed - returns error responses for some operations
+
+**Affected Rows Check:** Implemented for UPDATE and DELETE
+
+**Status Codes:**
+- `200`: Success
+- `404`: Resource not found (UPDATE, DELETE only)
+- `500`: Database error (graceful error response)
+
+Reference: controllers/reservaciones.controllers.js
+
+## Debugging Tips
+
+<AccordionGroup>
+  <Accordion title="Server Crashes on Error">
+    If the server crashes when an error occurs, it's likely due to the `throw err` pattern. Check the server logs for the error message and stack trace.
+    
+    **Solution:** Implement proper error handling middleware or update controllers to return error responses instead of throwing.
+  </Accordion>
+  
+  <Accordion title="404 Errors for Existing Resources">
+    If you're getting 404 errors for resources that exist, check:
+    - The resource ID is correct
+    - The URL path is correct
+    - The resource exists in the database
+  </Accordion>
+  
+  <Accordion title="Database Connection Errors">
+    If you can't connect to the database:
+    - Verify MySQL is running
+    - Check credentials in `model/database.js`
+    - Ensure the database `BDReservacion` exists
+    - Check firewall settings
+  </Accordion>
+  
+  <Accordion title="CORS Errors">
+    If you're getting CORS errors from a browser:
+    - Verify the CORS middleware is enabled (it should be)
+    - Check browser console for specific CORS messages
+    - Ensure you're making requests from the correct origin
+  </Accordion>
+</AccordionGroup>
+
+## Improving Error Handling
+
+For production use, consider these improvements:
+
+<CardGroup cols={2}>
+  <Card title="Add Error Middleware" icon="shield">
+    Implement Express error handling middleware to catch and format all errors consistently.
+  </Card>
+  
+  <Card title="Validate Inputs" icon="check">
+    Add request validation using libraries like `express-validator` or `joi`.
+  </Card>
+  
+  <Card title="Standardize Responses" icon="code">
+    Create consistent error response formats across all endpoints.
+  </Card>
+  
+  <Card title="Add Logging" icon="file-text">
+    Implement proper logging with tools like `winston` or `morgan`.
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="API Overview" icon="book" href="/api/overview">
+    Return to the API overview
+  </Card>
+  <Card title="Clientes API" icon="user" href="/api/clientes">
+    Learn about the Clientes endpoints
+  </Card>
+</CardGroup>

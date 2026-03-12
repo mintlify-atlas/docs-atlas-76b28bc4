@@ -1,0 +1,360 @@
+---
+title: 'Configuration Guide'
+description: 'Configure the Hotel Reservation API for your environment'
+---
+
+## Overview
+
+The Hotel Reservation API can be configured through various settings in the codebase. This guide covers all configurable options and best practices.
+
+## Database Configuration
+
+Database settings are managed in `model/database.js`.
+
+### Connection Settings
+
+<CodeGroup>
+
+```javascript model/database.js
+const mysql = require('mysql2');
+
+const conexion = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: '1234',
+    database: 'BDReservacion'
+});
+```
+
+```javascript Using Environment Variables
+const mysql = require('mysql2');
+
+const conexion = mysql.createConnection({
+    host: process.env.DB_HOST || 'localhost',
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '1234',
+    database: process.env.DB_NAME || 'BDReservacion'
+});
+```
+
+</CodeGroup>
+
+### Configuration Parameters
+
+<Accordion title="host">
+  **Type:** `string`
+  
+  **Default:** `'localhost'`
+  
+  The hostname of the MySQL server. For local development, use `localhost`. For production, this should be your database server's IP address or hostname.
+  
+  ```javascript
+  host: 'localhost'              // Local development
+  host: '192.168.1.100'          // Remote server
+  host: 'db.example.com'         // Domain name
+  ```
+</Accordion>
+
+<Accordion title="user">
+  **Type:** `string`
+  
+  **Default:** `'root'`
+  
+  The MySQL user account to use for the connection.
+  
+  <Warning>
+    Avoid using the `root` account in production. Create a dedicated user with limited privileges.
+  </Warning>
+  
+  ```sql
+  -- Create a dedicated user for the application
+  CREATE USER 'reservacion_app'@'localhost' IDENTIFIED BY 'strong_password';
+  GRANT SELECT, INSERT, UPDATE, DELETE ON BDReservacion.* TO 'reservacion_app'@'localhost';
+  FLUSH PRIVILEGES;
+  ```
+</Accordion>
+
+<Accordion title="password">
+  **Type:** `string`
+  
+  **Default:** `'1234'`
+  
+  The password for the MySQL user account.
+  
+  <Warning>
+    Never commit passwords directly in code. Use environment variables or a secrets management system.
+  </Warning>
+</Accordion>
+
+<Accordion title="database">
+  **Type:** `string`
+  
+  **Default:** `'BDReservacion'`
+  
+  The name of the database to use. This database must exist before the application starts.
+</Accordion>
+
+### Advanced Connection Options
+
+You can add additional connection options:
+
+```javascript
+const conexion = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: '1234',
+    database: 'BDReservacion',
+    port: 3306,                      // MySQL port (default: 3306)
+    connectTimeout: 10000,           // Connection timeout in milliseconds
+    charset: 'utf8mb4',              // Character set
+    timezone: 'Z',                   // UTC timezone
+    dateStrings: true                // Return dates as strings
+});
+```
+
+<Note>
+  The default MySQL port is 3306. Only specify the `port` option if your MySQL server uses a different port.
+</Note>
+
+## Server Configuration
+
+Server settings are defined in `server.js`.
+
+### Port Configuration
+
+The API server listens on port 4000 by default:
+
+```javascript server.js
+const PORT = 4000;
+
+app.listen(PORT, () => {
+    console.log(`Servidor iniciado en el puerto ${PORT}`);
+});
+```
+
+**Using Environment Variables:**
+
+```javascript
+const PORT = process.env.PORT || 4000;
+```
+
+Then set the environment variable:
+
+```bash
+export PORT=3000
+node server.js
+```
+
+### Host Binding
+
+By default, the server listens on all network interfaces. You can specify a host:
+
+```javascript
+const PORT = 4000;
+const HOST = '127.0.0.1'; // Localhost only
+
+app.listen(PORT, HOST, () => {
+    console.log(`Servidor iniciado en ${HOST}:${PORT}`);
+});
+```
+
+## Middleware Configuration
+
+### CORS Configuration
+
+The application uses CORS to allow cross-origin requests:
+
+```javascript server.js
+const cors = require("cors");
+
+app.use(cors());
+```
+
+**Custom CORS Configuration:**
+
+<CodeGroup>
+
+```javascript Allow All Origins (Default)
+app.use(cors());
+```
+
+```javascript Specific Origins
+const corsOptions = {
+    origin: 'http://example.com',
+    optionsSuccessStatus: 200
+};
+
+app.use(cors(corsOptions));
+```
+
+```javascript Multiple Origins
+const corsOptions = {
+    origin: ['http://localhost:3000', 'http://example.com'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true
+};
+
+app.use(cors(corsOptions));
+```
+
+</CodeGroup>
+
+### Body Parser Configuration
+
+The application uses body-parser to parse JSON request bodies:
+
+```javascript server.js
+const bodyParser = require('body-parser');
+
+app.use(bodyParser.json());
+```
+
+**With Size Limits:**
+
+```javascript
+app.use(bodyParser.json({ limit: '10mb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
+```
+
+## Router Configuration
+
+The application uses three routers defined in `server.js`:
+
+```javascript server.js
+const clientesRouter = require('./router/clientes.Router');
+const habitacionRouter = require('./router/habitaciones.Router');
+const reservacionRouter = require('./router/reservaciones.Router');
+
+app.use(clientesRouter);
+app.use(habitacionRouter);
+app.use(reservacionRouter);
+```
+
+### Adding API Prefix
+
+You can add a prefix to all API routes:
+
+```javascript
+app.use('/api', clientesRouter);
+app.use('/api', habitacionRouter);
+app.use('/api', reservacionRouter);
+```
+
+This changes the endpoints from:
+- `/clientes` → `/api/clientes`
+- `/habitaciones` → `/api/habitaciones`
+- `/reservaciones` → `/api/reservaciones`
+
+## Environment Variables
+
+Create a `.env` file for environment-specific configuration:
+
+```bash .env
+# Server Configuration
+PORT=4000
+NODE_ENV=development
+
+# Database Configuration
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=1234
+DB_NAME=BDReservacion
+DB_PORT=3306
+
+# CORS Configuration
+CORS_ORIGIN=http://localhost:3000
+```
+
+### Using dotenv
+
+Install the dotenv package:
+
+```bash
+npm install dotenv
+```
+
+Load environment variables in `server.js`:
+
+```javascript
+require('dotenv').config();
+
+const PORT = process.env.PORT || 4000;
+```
+
+<Warning>
+  Add `.env` to your `.gitignore` file to prevent committing sensitive information:
+  
+  ```
+  .env
+  node_modules/
+  ```
+</Warning>
+
+## Logging Configuration
+
+Add logging middleware for better debugging:
+
+```javascript
+const morgan = require('morgan');
+
+// Install: npm install morgan
+app.use(morgan('dev')); // Logs HTTP requests
+```
+
+**Custom Logging:**
+
+```javascript
+app.use((req, res, next) => {
+    console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+    next();
+});
+```
+
+## Production Configuration
+
+For production environments:
+
+<Steps>
+  <Step title="Use Environment Variables">
+    Store all sensitive configuration in environment variables, not in code.
+  </Step>
+  
+  <Step title="Enable Security Headers">
+    Install and configure helmet for security headers:
+    
+    ```bash
+    npm install helmet
+    ```
+    
+    ```javascript
+    const helmet = require('helmet');
+    app.use(helmet());
+    ```
+  </Step>
+  
+  <Step title="Configure CORS Properly">
+    Restrict CORS to specific trusted origins in production.
+  </Step>
+  
+  <Step title="Use Connection Pooling">
+    For better performance, use connection pooling:
+    
+    ```javascript
+    const pool = mysql.createPool({
+        host: process.env.DB_HOST,
+        user: process.env.DB_USER,
+        password: process.env.DB_PASSWORD,
+        database: process.env.DB_NAME,
+        waitForConnections: true,
+        connectionLimit: 10,
+        queueLimit: 0
+    });
+    ```
+  </Step>
+</Steps>
+
+## Next Steps
+
+- Review the [Deployment Guide](/guides/deployment) for production deployment
+- Explore the [API Reference](/api/overview) to understand all endpoints
+- Check out [Quickstart](/quickstart) for getting started quickly

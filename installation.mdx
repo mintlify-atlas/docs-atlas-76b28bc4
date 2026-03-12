@@ -1,0 +1,407 @@
+---
+title: 'Installation'
+description: 'Complete installation guide for the Hotel Reservation API'
+---
+
+## System Requirements
+
+Before installing the Hotel Reservation API, ensure your system meets these requirements:
+
+<CardGroup cols={2}>
+  <Card title="Node.js" icon="node-js">
+    Version 14.0 or higher
+  </Card>
+  
+  <Card title="MySQL" icon="database">
+    Version 5.7 or higher
+  </Card>
+  
+  <Card title="npm" icon="box">
+    Version 6.0 or higher (comes with Node.js)
+  </Card>
+  
+  <Card title="Operating System" icon="computer">
+    Windows, macOS, or Linux
+  </Card>
+</CardGroup>
+
+<Note>
+To check your installed versions, run:
+```bash
+node --version
+mysql --version
+npm --version
+```
+</Note>
+
+## Installation Steps
+
+<Steps>
+  <Step title="Clone or Download the Project">
+    Get the Hotel Reservation API source code:
+    
+    ```bash
+    # If using Git
+    git clone <your-repository-url>
+    cd hotel-reservation-api
+    
+    # Or download and extract the ZIP file
+    unzip hotel-reservation-api.zip
+    cd hotel-reservation-api
+    ```
+  </Step>
+
+  <Step title="Install Dependencies">
+    The project requires four main dependencies. Navigate to the backend directory and install them:
+    
+    ```bash
+    cd reservaionFronEnd
+    npm install
+    ```
+    
+    This will install the following packages:
+    
+    <CodeGroup>
+    ```json package.json
+    {
+      "name": "reservacionhospedaje",
+      "version": "1.0.0",
+      "main": "index.js",
+      "dependencies": {
+        "body-parser": "^1.20.3",
+        "cors": "^2.8.5",
+        "express": "^4.21.1",
+        "mysql2": "^3.11.4"
+      }
+    }
+    ```
+    </CodeGroup>
+    
+    **Dependencies explained:**
+    - `express`: Web framework for building the REST API
+    - `body-parser`: Middleware for parsing JSON request bodies
+    - `cors`: Enable Cross-Origin Resource Sharing for frontend integration
+    - `mysql2`: MySQL client for Node.js database connectivity
+  </Step>
+
+  <Step title="Set Up MySQL Database">
+    Create the required database in MySQL:
+    
+    ```sql
+    -- Connect to MySQL
+    mysql -u root -p
+    
+    -- Create the database
+    CREATE DATABASE BDReservacion;
+    
+    -- Use the database
+    USE BDReservacion;
+    
+    -- Create the habitaciones (rooms) table
+    CREATE TABLE habitaciones (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      nombre VARCHAR(50) NOT NULL,
+      tipo VARCHAR(50) NOT NULL,
+      precio DECIMAL(10, 2) NOT NULL
+    );
+    
+    -- Create the clientes (customers) table
+    CREATE TABLE clientes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      nombre VARCHAR(100) NOT NULL,
+      email VARCHAR(100),
+      telefono VARCHAR(20)
+    );
+    
+    -- Create the reservaciones (reservations) table
+    CREATE TABLE reservaciones (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      cliente_id INT,
+      habitacion_id INT,
+      fecha_entrada DATE,
+      fecha_salida DATE,
+      FOREIGN KEY (cliente_id) REFERENCES clientes(id),
+      FOREIGN KEY (habitacion_id) REFERENCES habitaciones(id)
+    );
+    ```
+    
+    <Note>
+    You can customize the table schemas based on your specific requirements.
+    </Note>
+  </Step>
+
+  <Step title="Configure Database Connection">
+    Update the database configuration in `model/database.js`:
+    
+    ```javascript model/database.js
+    const mysql = require('mysql2');
+    
+    const conexion = mysql.createConnection({
+        host: 'localhost',
+        user: 'root',
+        password: '1234',
+        database: 'BDReservacion'
+    })
+    
+    conexion.connect((err) => {
+        if (err) throw err;
+        console.log("Conexion exitosa a la base de datos")
+    })
+    
+    module.exports = conexion;
+    ```
+    
+    <Warning>
+    **Important Security Note:** The default configuration uses `root` user with password `1234`. 
+    You MUST change these credentials before deploying to production:
+    
+    1. Create a dedicated MySQL user for the application
+    2. Use environment variables to store credentials
+    3. Never commit credentials to version control
+    </Warning>
+    
+    **Recommended production configuration:**
+    
+    ```javascript
+    const conexion = mysql.createConnection({
+        host: process.env.DB_HOST || 'localhost',
+        user: process.env.DB_USER || 'hotel_api_user',
+        password: process.env.DB_PASSWORD,
+        database: process.env.DB_NAME || 'BDReservacion',
+        port: process.env.DB_PORT || 3306
+    })
+    ```
+  </Step>
+
+  <Step title="Verify Server Configuration">
+    The API server is configured in `server.js` and runs on port 4000:
+    
+    ```javascript server.js
+    const express = require('express');
+    const bodyParser = require('body-parser');
+    const clientesRouter = require('./router/clientes.Router');
+    const habitacionRouter = require('./router/habitaciones.Router');
+    const reservacionRouter = require('./router/reservaciones.Router');
+    const cors = require("cors");
+    
+    const app = express();
+    const PORT = 4000;
+    
+    // Configure middleware
+    app.use(cors());
+    app.use(bodyParser.json());
+    app.use(clientesRouter);
+    app.use(habitacionRouter);
+    app.use(reservacionRouter);
+    
+    app.listen(PORT, () => {
+        console.log(`Servidor iniciado en el puerto ${PORT}`);
+    })
+    ```
+    
+    <Note>
+    The API listens on port 4000 by default. If you need to change this, modify the `PORT` constant in `server.js`.
+    </Note>
+  </Step>
+
+  <Step title="Start the API Server">
+    Launch the server:
+    
+    ```bash
+    node server.js
+    ```
+    
+    You should see these confirmation messages:
+    
+    ```
+    Conexion exitosa a la base de datos
+    Servidor iniciado en el puerto 4000
+    ```
+    
+    <Note>
+    If you see connection errors, verify:
+    - MySQL is running
+    - Database credentials are correct
+    - The `BDReservacion` database exists
+    - MySQL is accessible on the configured port (default: 3306)
+    </Note>
+  </Step>
+
+  <Step title="Test Your Installation">
+    Verify the API is working correctly:
+    
+    ```bash
+    curl http://localhost:4000/habitaciones
+    ```
+    
+    You should receive a JSON response (empty array if no rooms exist):
+    
+    ```json
+    []
+    ```
+    
+    If you get this response, congratulations! Your installation is complete.
+  </Step>
+</Steps>
+
+## Frontend Installation (Optional)
+
+The project includes an HTML frontend located in the `reservacionBackEnd` directory:
+
+<Steps>
+  <Step title="Navigate to Frontend Directory">
+    ```bash
+    cd ../reservacionBackEnd
+    ```
+  </Step>
+
+  <Step title="Open the Frontend">
+    The frontend uses vanilla JavaScript and can be opened directly in a browser:
+    
+    - Open `Menu.html` for the main menu
+    - Open `habitaciones.html` for room management
+    - Open `reservaciones.html` for reservation management
+    
+    <Note>
+    The frontend makes API calls to `http://localhost:4000`. Ensure the backend server is running before using the frontend.
+    </Note>
+  </Step>
+
+  <Step title="Verify CORS Configuration">
+    The API has CORS enabled by default, allowing frontend requests:
+    
+    ```javascript
+    app.use(cors());
+    ```
+    
+    This configuration allows requests from any origin. For production, restrict CORS to specific domains:
+    
+    ```javascript
+    app.use(cors({
+      origin: 'https://yourdomain.com'
+    }));
+    ```
+  </Step>
+</Steps>
+
+## Project Structure
+
+After installation, your project structure should look like this:
+
+```
+hotel-reservation-api/
+├── reservaionFronEnd/          # Backend API
+│   ├── server.js               # Main server file
+│   ├── package.json            # Dependencies
+│   ├── model/
+│   │   └── database.js         # Database configuration
+│   ├── controllers/
+│   │   ├── habitaciones.controllers.js
+│   │   ├── clientes.controllers.js
+│   │   └── reservaciones.controllers.js
+│   ├── router/
+│   │   ├── habitaciones.Router.js
+│   │   ├── clientes.Router.js
+│   │   └── reservaciones.Router.js
+│   └── node_modules/
+└── reservacionBackEnd/         # Frontend HTML
+    ├── Menu.html
+    ├── habitaciones.html
+    ├── reservaciones.html
+    └── js/
+        └── scriptshabitaciones.js
+```
+
+## Troubleshooting
+
+### Database Connection Issues
+
+**Error:** `Error: connect ECONNREFUSED`
+
+<Steps>
+  <Step title="Check MySQL is Running">
+    ```bash
+    # Linux/Mac
+    sudo systemctl status mysql
+    
+    # Windows
+    net start MySQL
+    ```
+  </Step>
+  
+  <Step title="Verify Database Credentials">
+    Test your MySQL connection:
+    ```bash
+    mysql -u root -p
+    ```
+  </Step>
+  
+  <Step title="Check Port Configuration">
+    Ensure MySQL is listening on port 3306 (or your configured port).
+  </Step>
+</Steps>
+
+### Port Already in Use
+
+**Error:** `Error: listen EADDRINUSE: address already in use :::4000`
+
+The port 4000 is already occupied. Either:
+1. Stop the process using port 4000
+2. Change the PORT in `server.js` to a different value (e.g., 3000, 5000)
+
+### Missing Dependencies
+
+**Error:** `Cannot find module 'express'`
+
+Run the installation command again:
+```bash
+npm install
+```
+
+## Next Steps
+
+Now that you have the Hotel Reservation API installed:
+
+<CardGroup cols={2}>
+  <Card title="Quickstart Guide" icon="rocket" href="/quickstart">
+    Make your first API call
+  </Card>
+  
+  <Card title="API Reference" icon="book" href="/api/overview">
+    Explore all available endpoints
+  </Card>
+  
+  <Card title="Database Schema" icon="database" href="/architecture/database-schema">
+    Learn about the data structure
+  </Card>
+  
+  <Card title="Project Structure" icon="folder" href="/architecture/project-structure">
+    Understand the codebase organization
+  </Card>
+</CardGroup>
+
+## Environment Variables (Production)
+
+For production deployments, create a `.env` file:
+
+```bash .env
+DB_HOST=localhost
+DB_USER=hotel_api_user
+DB_PASSWORD=your_secure_password
+DB_NAME=BDReservacion
+DB_PORT=3306
+PORT=4000
+NODE_ENV=production
+```
+
+Then install and configure `dotenv`:
+
+```bash
+npm install dotenv
+```
+
+```javascript server.js
+require('dotenv').config();
+
+const PORT = process.env.PORT || 4000;
+```

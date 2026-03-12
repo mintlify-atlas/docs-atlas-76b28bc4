@@ -1,0 +1,219 @@
+---
+title: 'Habitaciones'
+description: 'Manage hotel rooms'
+---
+
+## Get All Habitaciones
+
+<api method="GET" endpoint="/habitaciones" />
+
+Retrieves a list of all available hotel rooms.
+
+### Response
+
+<ResponseField name="id" type="integer" required>
+  Unique identifier for the room
+</ResponseField>
+
+<ResponseField name="nombre" type="string" required>
+  Room name or number
+</ResponseField>
+
+<ResponseField name="tipo" type="string" required>
+  Room type (e.g., single, double, suite)
+</ResponseField>
+
+<ResponseField name="precio" type="number" required>
+  Room price per night
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X GET http://localhost:3000/habitaciones
+```
+
+### Example Response
+
+```json
+[
+  {
+    "id": 1,
+    "nombre": "101",
+    "tipo": "Suite",
+    "precio": 150.00
+  },
+  {
+    "id": 2,
+    "nombre": "102",
+    "tipo": "Double",
+    "precio": 100.00
+  }
+]
+```
+
+---
+
+## Create Habitacion
+
+<api method="POST" endpoint="/habitaciones" />
+
+Creates a new room in the system.
+
+### Request Body
+
+<ParamField body="nombre" type="string" required>
+  Room name or number
+</ParamField>
+
+<ParamField body="tipo" type="string" required>
+  Room type (e.g., single, double, suite)
+</ParamField>
+
+<ParamField body="precio" type="number" required>
+  Room price per night
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X POST http://localhost:3000/habitaciones \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "101",
+    "tipo": "Suite",
+    "precio": 150.00
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "message": "hanitacion agregado"
+}
+```
+
+### Error Response
+
+If there's a database error or invalid data:
+
+```json
+{
+  "error": "Database error message"
+}
+```
+
+---
+
+## Update Habitacion
+
+<api method="PUT" endpoint="/habitaciones/:id" />
+
+Updates an existing room's information.
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The unique identifier of the room to update
+</ParamField>
+
+### Request Body
+
+<ParamField body="nombre" type="string" required>
+  Room name or number
+</ParamField>
+
+<ParamField body="tipo" type="string" required>
+  Room type (e.g., single, double, suite)
+</ParamField>
+
+<ParamField body="precio" type="number" required>
+  Room price per night
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X PUT http://localhost:3000/habitaciones/1 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "101-A",
+    "tipo": "Deluxe Suite",
+    "precio": 200.00
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "message": "habitacion actualizado"
+}
+```
+
+### Error Response
+
+If the room ID doesn't exist or there's a database error:
+
+```json
+{
+  "error": "Database error message"
+}
+```
+
+---
+
+## Delete Habitacion
+
+<api method="DELETE" endpoint="/habitaciones/:id" />
+
+Deletes a room from the system.
+
+### Path Parameters
+
+<ParamField path="id" type="integer" required>
+  The unique identifier of the room to delete
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+### Example Request
+
+```bash
+curl -X DELETE http://localhost:3000/habitaciones/1
+```
+
+### Example Response
+
+```json
+{
+  "message": "habitacion eliminado"
+}
+```
+
+### Error Response
+
+If the room ID doesn't exist or there's a database error:
+
+```json
+{
+  "error": "Database error message"
+}
+```
